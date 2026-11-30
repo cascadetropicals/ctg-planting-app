@@ -675,10 +675,19 @@ export async function showDevices() {
     const flagged = r.devices.filter(d => d.flag);
     body.append(h('h3', { text: t('More than one name today') + ' (' + fmtNum(flagged.length) + ')' }), h('p', { class: 'hint', text: t('A device used by 2 or more names today. This can be normal on a shared tablet. Check that records have the right name.') }));
     if (!flagged.length) body.append(h('p', { class: 'hint', text: t('No device had more than one name today.') }));
-    const card = d => h('div', { class: 'agrp' },
-      h('div', { class: 'ak' }, h('span', { text: t('Device') + (d.type ? ' · ' + d.type : '') }), h('code', { class: 'devid', text: d.dev }), d.email ? h('span', { class: 'devmail', text: d.email }) : null),
-      d.today.length ? h('div', { class: 'arow' }, h('span', { class: 'atag', text: t('Today') }), h('span', { text: d.today.map(x => x.name + ' (' + hm(x.first) + (x.last !== x.first ? '–' + hm(x.last) : '') + ')').join(' · ') })) : null,
-      h('div', { class: 'arow' }, h('span', { class: 'atag', text: t('14 days') }), h('span', { text: d.names.map(x => x.name + ' ×' + fmtNum(x.n)).join(' · ') + ' · ' + fmtNum(d.sessions) + ' ' + t('sessions') })));
+    const card = d => {
+      const tk = {}; d.today.forEach(x => { tk[x.name.toLowerCase()] = x; });
+      const people = d.names.slice().sort((a, b) => (tk[b.name.toLowerCase()] ? 1 : 0) - (tk[a.name.toLowerCase()] ? 1 : 0) || (a.last < b.last ? 1 : -1));
+      return h('div', { class: 'dev' + (d.flag ? ' flag' : '') },
+        h('div', { class: 'devhead' },
+          h('div', { class: 'devtype' }, d.type || t('Device'), d.flag ? h('span', { class: 'devbadge', text: fmtNum(d.today.length) + ' ' + t('names today') }) : null),
+          h('code', { class: 'devid', text: d.dev }),
+          h('div', { class: 'devsub', text: fmtNum(d.sessions) + ' ' + t('sessions') + ' · ' + t('last') + ' ' + hm(d.last) })),
+        people.map(p => { const x = tk[p.name.toLowerCase()];
+          return h('div', { class: 'dper' },
+            h('div', { class: 'dpl' }, h('b', { text: p.name }), p.email ? h('span', { text: p.email }) : null),
+            h('div', { class: 'dpr' }, h('span', { class: x ? 'dtoday' : 'dold', text: x ? t('Today') + ' ' + hm(x.first) + (x.last !== x.first ? '–' + hm(x.last) : '') : t('not today') }), h('span', { text: '×' + fmtNum(p.n) + ' · ' + t('14 days') }))); }));
+    };
     flagged.forEach(d => body.append(card(d)));
     const rest = r.devices.filter(d => !d.flag);
     body.append(h('h3', { text: t('Other devices') + ' (' + fmtNum(rest.length) + ')' }));
