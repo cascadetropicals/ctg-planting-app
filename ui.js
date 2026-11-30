@@ -676,7 +676,7 @@ export async function showDevices() {
     body.append(h('h3', { text: t('More than one name today') + ' (' + fmtNum(flagged.length) + ')' }), h('p', { class: 'hint', text: t('A device used by 2 or more names today. This can be normal on a shared tablet. Check that records have the right name.') }));
     if (!flagged.length) body.append(h('p', { class: 'hint', text: t('No device had more than one name today.') }));
     const card = d => h('div', { class: 'agrp' },
-      h('div', { class: 'ak', text: t('Device') + ' …' + d.short + ' · ' + t('usual') + ': ' + (d.usual || '—') + (d.email ? ' · ' + d.email : '') }),
+      h('div', { class: 'ak' }, h('span', { text: t('Device') }), h('code', { class: 'devid', text: d.dev }), d.email ? h('span', { class: 'devmail', text: d.email }) : null),
       d.today.length ? h('div', { class: 'arow' }, h('span', { class: 'atag', text: t('Today') }), h('span', { text: d.today.map(x => x.name + ' (' + hm(x.first) + (x.last !== x.first ? '–' + hm(x.last) : '') + ')').join(' · ') })) : null,
       h('div', { class: 'arow' }, h('span', { class: 'atag', text: t('14 days') }), h('span', { text: d.names.map(x => x.name + ' ×' + fmtNum(x.n)).join(' · ') + ' · ' + fmtNum(d.sessions) + ' ' + t('sessions') })));
     flagged.forEach(d => body.append(card(d)));

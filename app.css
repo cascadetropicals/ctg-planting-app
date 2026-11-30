@@ -268,3 +268,5 @@ button{cursor:pointer}
 .fbsel{text-align:center;margin:8px 14px;min-height:20px;font-weight:700;color:var(--spruce)}
 .fbcnt{text-align:right;margin:4px 16px;color:var(--ink-3);font-size:13px}
 .fbstep{text-align:center;margin:10px 0 4px;color:var(--ink-3);font-size:13px}
+
+.agrp .ak{display:flex;flex-direction:column;gap:2px}.agrp .ak .devid{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:var(--ink);word-break:break-all;overflow-wrap:anywhere}.agrp .ak .devmail{font-weight:500;overflow-wrap:anywhere}
