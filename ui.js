@@ -671,7 +671,10 @@ export async function showDevices() {
     let r; try { r = await api.call('sessionReport', {}, S.user.token); } catch (e) { r = { error: 'net' }; }
     body.textContent = '';
     if (!r || r.error) { body.append(h('p', { class: 'hint', text: r && r.error && r.error !== 'net' ? r.error : t('The report needs a connection.') }), h('div', { class: 'ahead' }, h('button', { class: 'btn', type: 'button', onclick: load }, t('Rescan')))); return; }
-    body.append(h('div', { class: 'ahead' }, h('small', { text: t('Last 14 days. Each app open or sign-in is one session.') }), h('button', { class: 'btn', type: 'button', onclick: load }, '↻ ' + t('Rescan'))));
+    body.append(h('div', { class: 'ahead' }, h('small', { text: t('Last 14 days. Each app open or sign-in is one session. Times are Pacific.') }), h('button', { class: 'btn', type: 'button', onclick: load }, '↻ ' + t('Rescan'))));
+    const ymd = ts => String(ts).slice(0, 10), yday = new Date(new Date(r.today + 'T12:00:00').getTime() - 864e5).toISOString().slice(0, 10);
+    const dayLbl = ts => { const d = ymd(ts); if (d === r.today) return t('Today'); if (d === yday) return t('Yesterday'); const m = /^(\d+)-(\d+)-(\d+)$/.exec(d); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(getLang() === 'en' ? 'en-US' : 'es', { weekday: 'short', month: 'short', day: 'numeric' }) : ''; };
+    const full = ts => ts ? dayLbl(ts) + (ymd(ts) === r.today || ymd(ts) === yday ? ' ' : ' · ') + hm(ts) : '—';
     const flagged = r.devices.filter(d => d.flag);
     body.append(h('h3', { text: t('More than one name today') + ' (' + fmtNum(flagged.length) + ')' }), h('p', { class: 'hint', text: t('A device used by 2 or more names today. This can be normal on a shared tablet. Check that records have the right name.') }));
     if (!flagged.length) body.append(h('p', { class: 'hint', text: t('No device had more than one name today.') }));
@@ -682,11 +685,11 @@ export async function showDevices() {
         h('div', { class: 'devhead' },
           h('div', { class: 'devtype' }, d.type || t('Device'), d.flag ? h('span', { class: 'devbadge', text: fmtNum(d.today.length) + ' ' + t('names today') }) : null),
           h('code', { class: 'devid', text: d.dev }),
-          h('div', { class: 'devsub', text: fmtNum(d.sessions) + ' ' + t('sessions') + ' · ' + t('last') + ' ' + hm(d.last) })),
+          h('div', { class: 'devsub', text: fmtNum(d.sessions) + ' ' + (d.sessions === 1 ? t('session') : t('sessions')) + ' · ' + t('last') + ': ' + full(d.last) })),
         people.map(p => { const x = tk[p.name.toLowerCase()];
           return h('div', { class: 'dper' },
             h('div', { class: 'dpl' }, h('b', { text: p.name }), p.email ? h('span', { text: p.email }) : null),
-            h('div', { class: 'dpr' }, h('span', { class: x ? 'dtoday' : 'dold', text: x ? t('Today') + ' ' + hm(x.first) + (x.last !== x.first ? '–' + hm(x.last) : '') : t('not today') }), h('span', { text: '×' + fmtNum(p.n) + ' · ' + t('14 days') }))); }));
+            h('div', { class: 'dpr' }, h('span', { class: x ? 'dtoday' : 'dold', text: x ? t('Today') + ' ' + hm(x.first) + (x.last !== x.first ? '–' + hm(x.last) : '') : t('last') + ': ' + full(p.last) }), h('span', { text: fmtNum(p.n) + '× · ' + t('14 days') }))); }));
     };
     flagged.forEach(d => body.append(card(d)));
     const rest = r.devices.filter(d => !d.flag);
