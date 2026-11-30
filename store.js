@@ -127,11 +127,21 @@ export async function presence(mode) {
 // ---------- sessions + new-day sign-out ----------
 // Every app open / sign-in is logged in the Sessions tab (device, name, time) so the "Devices and names" report can show who used which device.
 let SID = '';
+// Device kind from the browser (no personal data): iPhone, iPad, Android phone/tablet, Mac, Windows, Other.
+export function devType() {
+  const ua = navigator.userAgent || '', touch = (navigator.maxTouchPoints || 0) > 1;
+  if (/iPhone|iPod/.test(ua)) return 'iPhone';
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touch)) return 'iPad';
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android phone' : 'Android tablet';
+  if (/Macintosh/.test(ua)) return 'Mac';
+  if (/Windows/.test(ua)) return 'Windows';
+  return 'Other';
+}
 export async function sessionStart(event) {
   if (!S.user || api.isDemo()) return;
   SID = uid(); const sid = SID, user = S.user;
   for (let i = 0; i < 4; i++) { // offline at open: try again a few times, the same id never makes two rows
-    try { await api.call('session', { dev: DEV, sid, ver: CONFIG.VERSION, event: event || 'open' }, user.token); return; }
+    try { await api.call('session', { dev: DEV, sid, ver: CONFIG.VERSION, dt: devType(), event: event || 'open' }, user.token); return; }
     catch (e) { if (e.auth || S.user !== user) return; await new Promise(r => setTimeout(r, 30000)); }
   }
 }
