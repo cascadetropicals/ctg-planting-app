@@ -1,7 +1,7 @@
 // Rendering: tabs, list (windowed), detail pane, form sheet, menu.
 import * as api from './api.js';
 import { S, subscribe, context, setFields, flagRow, addRecord, ident, chipOn, toggleChip, setPref, plantOptions, logout, refreshNow, setTablet, presence, myDup } from './store.js';
-import { VIEWS, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentTs } from './views.js';
+import { VIEWS, BAR, MORE, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentTs } from './views.js';
 import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
 import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays } from './format.js';
 import { CONFIG } from './config.js';
@@ -59,17 +59,44 @@ const TAB_UI = {
   planPlugs: ['Plugs', '<path d="M12 21v-8"/><path d="M12 13c-4 0-6-2-6-6 4 0 6 2 6 6z"/><path d="M12 15c0-3 2-5 6-5 0 4-2 5-6 5z"/>'],
   planFinished: ['Finished', '<path d="M6 11h12l-1.5 9h-9z"/><path d="M12 11V5"/><path d="M12 8c-3 0-4-2-4-4 3 0 4 1 4 4zM12 8c0-2 1-3 4-3 0 2-1 3-4 3z"/>'],
   plant2in: ['2in', '<path d="M7 12h10l-1 7H8z"/><path d="M12 12V7"/><path d="M12 9c-2 0-3-1-3-3 2 0 3 1 3 3z"/>'],
+  addLabels: ['Labels', '<path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.4"/>'],
   finAddition: ['Addition', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>']
 };
+const MORE_IDS = () => MORE.flatMap(g => g.ids).filter(id => viewById(id));
+const tabOf = id => id === 'plant2in' ? 'planFinished' : MORE_IDS().includes(id) ? 'more' : id;
 function renderTabs() {
   const nav = $('#tabs'); nav.textContent = '';
-  VIEWS.forEach(v => {
+  const cur = tabOf(U.view);
+  const mk = (id, name, label, svg, count, on) => {
+    const ico = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ico.setAttribute('viewBox', '0 0 24 24'); ico.setAttribute('aria-hidden', 'true'); ico.innerHTML = svg;
+    return h('button', { class: 'tab', role: 'tab', 'aria-selected': id === cur, 'aria-label': name, title: name, 'data-id': id, onclick: on },
+      ico, h('span', { class: 'lb', text: label }), count != null ? h('span', { class: 'n', text: fmtNum(count) }) : null);
+  };
+  BAR.map(viewById).filter(Boolean).forEach(v => {
     const ui = TAB_UI[v.id] || [v.name, '<circle cx="12" cy="12" r="8"/>'];
-    const ico = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ico.setAttribute('viewBox', '0 0 24 24'); ico.setAttribute('aria-hidden', 'true'); ico.innerHTML = ui[1];
-    const b = h('button', { class: 'tab', role: 'tab', 'aria-selected': v.id === U.view, 'aria-label': v.name, title: v.name, 'data-id': v.id, onclick: () => go(v.id) },
-      ico, h('span', { class: 'lb', text: ui[0] }), U.counts[v.id] != null ? h('span', { class: 'n', text: fmtNum(U.counts[v.id]) }) : null);
-    nav.append(b);
+    const n = U.counts[v.id];
+    nav.append(mk(v.id, v.name, ui[0], ui[1], n, () => go(v.id)));
   });
+  const mids = MORE_IDS();
+  if (mids.length) { const total = mids.reduce((a, id) => a + (U.counts[id] || 0), 0);
+    nav.append(mk('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', total || null, openMore)); }
+}
+// "More" sheet: the other views, grouped by job, each with its open-item count
+function openMore() {
+  const ov = $('#overlay'), close = () => { ov.hidden = true; ov.textContent = ''; document.body.style.overflow = ''; };
+  const body = h('div', { class: 'body more' });
+  MORE.forEach(g => {
+    const ids = g.ids.filter(id => viewById(id)); if (!ids.length) return;
+    body.append(h('h3', { text: g.title }));
+    const grp = h('div', { class: 'grp' });
+    ids.forEach(id => { const v = viewById(id);
+      grp.append(h('button', { class: 'morerow', type: 'button', 'aria-current': U.view === id, onclick: () => { close(); go(id); } },
+        h('span', { class: 'mt', text: v.name }), U.counts[id] != null ? h('span', { class: 'n', text: fmtNum(U.counts[id]) }) : null)); });
+    body.append(grp);
+  });
+  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
+    h('header', {}, h('h2', { text: t('More') }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')), body);
+  ov.textContent = ''; ov.append(sheet); ov.hidden = false; document.body.style.overflow = 'hidden'; ov.onclick = e => { if (e.target === ov) close(); };
 }
 function go(id) {
   U.view = id; U.sel = null; U.q = ''; U.limit = 60; $('#search').value = ''; $('#clearSearch').hidden = true;
@@ -81,6 +108,10 @@ function go(id) {
 // ---------------- list ----------------
 function renderChips() {
   const el = $('#chips'), v = view(); el.textContent = '';
+  if (v.id === 'planFinished' || v.id === 'plant2in') { // 2in is a switch inside Finished (AppSheet had it as its own tab)
+    const sw = (id, label) => h('button', { type: 'button', 'aria-pressed': U.view === id, onclick: () => { if (U.view !== id) go(id); } }, label + ' ' + fmtNum(U.counts[id] || 0));
+    el.append(h('div', { class: 'seg', role: 'group', 'aria-label': t('Size') }, sw('planFinished', t('All')), sw('plant2in', '2in')));
+  }
   if (v.chips) {
     for (const n of CHIPS[v.chips]) el.append(h('button', { class: 'chip', type: 'button', 'aria-pressed': chipOn(v.chips, n), onclick: () => { toggleChip(v.chips, n); U.limit = 60; renderList(); renderChips(); } }, n));
   } else if (v.vendorPicker) {
@@ -97,13 +128,13 @@ function rowEl(v, r) {
   const subs = (v.sub || []).map(c => show(c, r[c])).filter(Boolean);
   const tags = [];
   if (v.id === 'planIncoming' && !r['Planted on App'] && r['Incoming Week'] === context().prevWeek) tags.push(h('span', { class: 'tag orange', text: t('Last week') + ' · wk ' + usWeek(lastWeekISO()) }));
-  if (r['Planted on App']) tags.push(h('span', { class: 'tag green', text: 'Planted' }));
+  if (r['Planted on App'] && v.id !== 'addLabels') tags.push(h('span', { class: 'tag green', text: 'Planted' })); // every Add Labels row is planted: no tag, no fade (done = label added)
   if (r['Flagged on App'] || r.Flagged) tags.push(h('span', { class: 'tag green', text: 'Flagged' }));
   if (r.Transferred) tags.push(h('span', { class: 'tag blue', text: 'Transferred' }));
   if (r['Label added']) tags.push(h('span', { class: 'tag green', text: 'Label added' }));
   const ls = labelSent(v, r); if (ls) tags.push(h('span', { class: 'tag blue', text: t('Labels sent') + ' ' + hhmm(ls.t) + (ls.by ? ' · ' + ls.by : '') }));
   const sz = r.Size || (v.kind === 'urc' ? (r['URC Priority'] || '–') : '');
-  return h('div', { class: 'row' + (r['Planted on App'] || r['Flagged on App'] ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
+  return h('div', { class: 'row' + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'])) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
     sz !== '' ? h('div', { class: 'sz', text: String(sz) }) : null,
     h('div', { class: 'tx' }, h('div', { class: 't1', text: ((r.Genus || '') + ' ' + (r.Variety || '')).trim() || r['Vendor Name'] || '' }),
       h('div', { class: 't2' }, h('span', { class: 'subs', text: subs.join(' · ') }), tags)),
