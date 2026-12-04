@@ -60,43 +60,43 @@ const TAB_UI = {
   planFinished: ['Finished', '<path d="M6 11h12l-1.5 9h-9z"/><path d="M12 11V5"/><path d="M12 8c-3 0-4-2-4-4 3 0 4 1 4 4zM12 8c0-2 1-3 4-3 0 2-1 3-4 3z"/>'],
   plant2in: ['2in', '<path d="M7 12h10l-1 7H8z"/><path d="M12 12V7"/><path d="M12 9c-2 0-3-1-3-3 2 0 3 1 3 3z"/>'],
   addLabels: ['Labels', '<path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.4"/>'],
+  flagPlugs: ['Flagging Plugs', '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>'],
+  flagFinished: ['Flagging Finished', '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>'],
   finAddition: ['Addition', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>']
 };
 const MORE_IDS = () => MORE.flatMap(g => g.ids).filter(id => viewById(id));
 const tabOf = id => id === 'plant2in' ? 'planFinished' : MORE_IDS().includes(id) ? 'more' : id;
+// one bottom-bar button (also used inside the More pop-up so both look exactly the same)
+function tabBtn(id, name, label, svg, count, selected, on) {
+  const ico = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ico.setAttribute('viewBox', '0 0 24 24'); ico.setAttribute('aria-hidden', 'true'); ico.innerHTML = svg;
+  return h('button', { class: 'tab', role: 'tab', 'aria-selected': selected, 'aria-label': name, title: name, 'data-id': id, onclick: on },
+    ico, h('span', { class: 'lb', text: label }), count != null ? h('span', { class: 'n', text: fmtNum(count) }) : null);
+}
 function renderTabs() {
+  closeMore();
   const nav = $('#tabs'); nav.textContent = '';
   const cur = tabOf(U.view);
-  const mk = (id, name, label, svg, count, on) => {
-    const ico = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ico.setAttribute('viewBox', '0 0 24 24'); ico.setAttribute('aria-hidden', 'true'); ico.innerHTML = svg;
-    return h('button', { class: 'tab', role: 'tab', 'aria-selected': id === cur, 'aria-label': name, title: name, 'data-id': id, onclick: on },
-      ico, h('span', { class: 'lb', text: label }), count != null ? h('span', { class: 'n', text: fmtNum(count) }) : null);
-  };
   BAR.map(viewById).filter(Boolean).forEach(v => {
     const ui = TAB_UI[v.id] || [v.name, '<circle cx="12" cy="12" r="8"/>'];
-    const n = U.counts[v.id];
-    nav.append(mk(v.id, v.name, ui[0], ui[1], n, () => go(v.id)));
+    nav.append(tabBtn(v.id, v.name, ui[0], ui[1], U.counts[v.id], v.id === cur, () => go(v.id)));
   });
   const mids = MORE_IDS();
   if (mids.length) { const total = mids.reduce((a, id) => a + (U.counts[id] || 0), 0);
-    nav.append(mk('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', total || null, openMore)); }
+    nav.append(tabBtn('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', total || null, cur === 'more', toggleMore)); }
 }
-// "More" sheet: the other views, grouped by job, each with its open-item count
-function openMore() {
-  const ov = $('#overlay'), close = () => { ov.hidden = true; ov.textContent = ''; document.body.style.overflow = ''; };
-  const body = h('div', { class: 'body more' });
-  MORE.forEach(g => {
-    const ids = g.ids.filter(id => viewById(id)); if (!ids.length) return;
-    body.append(h('h3', { text: g.title }));
-    const grp = h('div', { class: 'grp' });
-    ids.forEach(id => { const v = viewById(id);
-      grp.append(h('button', { class: 'morerow', type: 'button', 'aria-current': U.view === id, onclick: () => { close(); go(id); } },
-        h('span', { class: 'mt', text: v.name }), U.counts[id] != null ? h('span', { class: 'n', text: fmtNum(U.counts[id]) }) : null)); });
-    body.append(grp);
-  });
-  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
-    h('header', {}, h('h2', { text: t('More') }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')), body);
-  ov.textContent = ''; ov.append(sheet); ov.hidden = false; document.body.style.overflow = 'hidden'; ov.onclick = e => { if (e.target === ov) close(); };
+// "More": the other views pop up in a vertical stack right above the More tab, same look as the bottom tabs
+function closeMore() { const m = document.getElementById('moremenu'); if (m) m.remove(); document.removeEventListener('pointerdown', moreAway, true); document.removeEventListener('keydown', moreKey, true); const b = document.querySelector('.tab[data-id=more]'); if (b) b.removeAttribute('aria-expanded'); }
+const moreAway = e => { if (!e.target.closest('#moremenu') && !e.target.closest('.tab[data-id=more]')) closeMore(); };
+const moreKey = e => { if (e.key === 'Escape') closeMore(); };
+function toggleMore() {
+  if (document.getElementById('moremenu')) { closeMore(); return; }
+  const btn = document.querySelector('.tab[data-id=more]'); if (!btn) return;
+  const r = btn.getBoundingClientRect(), menu = h('div', { class: 'moremenu', id: 'moremenu', role: 'menu' });
+  MORE_IDS().forEach(id => { const v = viewById(id), ui = TAB_UI[id] || [v.name, '<circle cx="12" cy="12" r="8"/>'];
+    menu.append(tabBtn(id, v.name, v.name, ui[1], U.counts[id], U.view === id, () => { closeMore(); go(id); })); });
+  menu.style.left = r.left + 'px'; menu.style.width = r.width + 'px'; menu.style.bottom = (innerHeight - r.top) + 'px';
+  document.body.append(menu); btn.setAttribute('aria-expanded', 'true');
+  document.addEventListener('pointerdown', moreAway, true); document.addEventListener('keydown', moreKey, true);
 }
 function go(id) {
   U.view = id; U.sel = null; U.q = ''; U.limit = 60; $('#search').value = ''; $('#clearSearch').hidden = true;
