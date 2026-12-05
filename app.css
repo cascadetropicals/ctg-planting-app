@@ -292,3 +292,13 @@ button{cursor:pointer}
 .moremenu .tab[aria-selected=true]{border-top-color:var(--spruce)}
 .moremenu .tab .lb{overflow:visible;text-overflow:clip;max-width:100%}
 .tab[data-id=more][aria-expanded=true]{background:var(--spruce-tint);color:var(--spruce)}
+
+.fbpics{margin:12px 14px 4px}
+.fbadd{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:0 16px;border:2px dashed var(--spruce);border-radius:14px;background:var(--spruce-tint);color:var(--spruce);font:700 16px/1.2 var(--font)}
+.fbadd svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fbadd.small{width:auto;min-height:44px;margin:8px 14px 0;padding:0 14px;font-size:15px;border-width:1.5px}
+.fbth{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.fbph{position:relative;width:88px;height:88px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line-2)}
+.fbph img{width:100%;height:100%;object-fit:cover;display:block}
+.fbph button{position:absolute;top:4px;right:4px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:14px}
+.fbhint{margin-top:8px;text-align:center;font-size:13px;color:var(--ink-3)}

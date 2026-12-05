@@ -19,6 +19,7 @@ const ES = {
   // row tags / actions
   'Planted': 'Plantado', 'Flagged': 'Bandera puesta', 'Transferred': 'Transferido', 'Label added': 'Etiqueta agregada',
   'Planting': 'Plantar', 'Label printing': 'Imprimir etiqueta', 'Flag': 'Poner bandera', 'Add reason why not planted': 'Agregar motivo: no se plantó',
+  'Add photo or screenshot': 'Añadir foto o captura de pantalla', 'Photos': 'Fotos', 'Photo': 'Foto', 'Remove photo': 'Quitar foto', 'You can also paste or drop a screenshot here.': 'También puedes pegar o soltar aquí una captura de pantalla.', 'Could not read this image.': 'No se pudo leer esta imagen.', 'Up to 3 photos.': 'Máximo 3 fotos.',
   'Labels': 'Etiquetas', 'More': 'Más', 'Flagging': 'Banderas', 'Flagging Plugs': 'Poner bandera: plugs', 'Flagging Finished': 'Poner bandera: terminadas', 'All': 'Todas', 'Add Labels': 'Agregar etiquetas', 'Add labels': 'Agregar etiquetas', 'Labels added by': 'Etiquetas agregadas por',
   '+ Addition': '+ Adición', 'Add a planting record': 'Agregar un registro de plantado', 'For plants that are not in the list.': 'Para plantas que no están en la lista.',
   'Plugs Addition': 'Adición de plugs', 'Finished Addition': 'Adición de terminadas',

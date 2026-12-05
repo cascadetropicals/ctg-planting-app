@@ -82,7 +82,7 @@ export async function handle(action, body, token) {
   if (action === 'feedbackCfg') { const es = body.lang !== 'en'; return { round: '2026-11', scale: es ? ['Muy en desacuerdo', 'En desacuerdo', 'Neutral', 'De acuerdo', 'Muy de acuerdo'] : ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'], q: [
     { id: 'ease', type: 'scale', text: es ? 'La app es fácil de usar.' : 'The app is easy to use.' }, { id: 'speed', type: 'scale', text: es ? 'La app es lo bastante rápida.' : 'The app is fast enough.' },
     { id: 'open', type: 'text', max: 500, text: es ? '¿Hay algo que te moleste o alguna sugerencia para mejorar la app? (opcional)' : 'Is there anything that annoys you, or any suggestion to improve the app? (optional)' }] }; }
-  if (action === 'feedback') return { ok: true };
+  if (action === 'feedback') { window.__lastFeedback = body; return { ok: true }; }
   if (action === 'ping') return { seq: d.seq };
   if (action === 'load') return { seq: d.seq, tables: d.tables, lookups: lookups() };
   if (action === 'save') {

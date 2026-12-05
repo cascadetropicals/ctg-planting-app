@@ -838,7 +838,10 @@ const FB = {
   SNOOZE_DAYS: 7,     // after "Not now": ask again after this long
   MAX_DISMISS: 2,     // after this many "Not now" in a month: skip until next month
   DELAY_MS: 8000,     // never in the first seconds after opening the app
-  CHECK_MS: 5000      // how often the quiet-moment check runs
+  CHECK_MS: 5000,     // how often the quiet-moment check runs
+  MAX_PHOTOS: 3,      // photos or screenshots per answer
+  PHOTO_EDGE: 1400,   // longest side in pixels after the app shrinks the picture
+  PHOTO_QUALITY: 0.78 // JPEG quality (a picture ends up around 200 to 400 KB)
 };
 const FBK = { last: 'feedbackLastAnswered', snooze: 'feedbackSnoozeUntil', dismiss: 'feedbackDismissCount', month: 'feedbackDismissMonth', days: 'daysUsed' };
 const fbGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -846,6 +849,22 @@ const fbSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const fbMonth = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 const fbStart = Date.now();
 let fbShown = false;
+// Shrinks a picked, pasted or dropped picture to a JPEG (keeps uploads small and works for iPhone HEIC too)
+function fbCompress(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, FB.PHOTO_EDGE / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(1, Math.round(img.naturalWidth * k)), hh = Math.max(1, Math.round(img.naturalHeight * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = hh; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(img, 0, 0, w, hh);
+        const d = c.toDataURL('image/jpeg', FB.PHOTO_QUALITY); URL.revokeObjectURL(url); res({ b64: d.split(',')[1], url: d });
+      } catch (e) { URL.revokeObjectURL(url); rej(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image')); };
+    img.src = url;
+  });
+}
+const fbCam = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'; return s; };
 export function fbNoteDay() { const d = todayISO(), a = fbGet(FBK.days, []); if (!a.includes(d)) { a.push(d); fbSet(FBK.days, a.slice(-10)); } }
 function fbDismissed() {
   if (fbGet(FBK.month, '') !== fbMonth()) { fbSet(FBK.month, fbMonth()); fbSet(FBK.dismiss, 0); }
@@ -869,8 +888,24 @@ export async function showFeedback(auto) {
   let cfg; try { cfg = await api.call('feedbackCfg', { lang: getLang() }); if (!cfg || !cfg.q) throw new Error('cfg'); } catch (e) { if (!auto) toast(t('Could not load. Try again.')); return; }
   const prev = document.activeElement; let step = 0, busy = false, done = false, err = '', lang = getLang();
   const ans = {}; cfg.q.forEach(q => { ans[q.id] = q.type === 'text' ? '' : { s: null, n: '' }; });
-  const has = () => cfg.q.some(q => q.type === 'text' ? String(ans[q.id]).trim() : ans[q.id].s);
-  const close = (dismissed) => { document.removeEventListener('keydown', key, true); ov.hidden = true; ov.textContent = ''; document.body.style.overflow = ''; if (dismissed && auto && !done) fbDismissed(); if (prev && prev.focus) { try { prev.focus(); } catch (e) { /* ignore */ } } };
+  const photos = [], FINE = window.matchMedia && matchMedia('(pointer:fine)').matches;
+  const has = () => photos.length > 0 || cfg.q.some(q => q.type === 'text' ? String(ans[q.id]).trim() : ans[q.id].s);
+  // one hidden file input that lives outside the popup so a tap on any "Add photo" button opens the camera / photo library at once
+  const fin = h('input', { type: 'file', accept: 'image/*', multiple: '', tabindex: '-1', 'aria-hidden': 'true', style: 'position:fixed;left:-9999px;width:1px;height:1px;opacity:0' }); document.body.append(fin);
+  const addFiles = async list => {
+    const imgs = [...list].filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name || '')); if (!imgs.length || busy || done) return;
+    err = ''; let over = false;
+    for (const f of imgs) { if (photos.length >= FB.MAX_PHOTOS) { over = true; break; } try { photos.push(await fbCompress(f)); } catch (e) { err = t('Could not read this image.'); } }
+    if (over) err = t('Up to 3 photos.'); step = cfg.q.length - 1; draw();
+  };
+  fin.onchange = () => { const fl = [...fin.files]; fin.value = ''; addFiles(fl); };
+  const onPaste = e => { const fl = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type)); if (fl.length) { e.preventDefault(); addFiles(fl); } };
+  const picBtn = small => h('button', { type: 'button', class: 'fbadd' + (small ? ' small' : ''), onclick: () => fin.click() }, fbCam(), h('span', { text: small && photos.length ? t('Photos') + ' (' + photos.length + ')' : t('Add photo or screenshot') }));
+  const picBlock = () => h('div', { class: 'fbpics' },
+    photos.length < FB.MAX_PHOTOS ? picBtn(false) : null,
+    photos.length ? h('div', { class: 'fbth' }, photos.map((p, i) => h('div', { class: 'fbph' }, h('img', { src: p.url, alt: t('Photo') + ' ' + (i + 1) }), h('button', { type: 'button', 'aria-label': t('Remove photo'), onclick: () => { photos.splice(i, 1); draw(); } }, '✕')))) : null,
+    FINE ? h('div', { class: 'fbhint', text: t('You can also paste or drop a screenshot here.') }) : null);
+  const close = (dismissed) => { document.removeEventListener('keydown', key, true); document.removeEventListener('paste', onPaste, true); fin.remove(); ov.hidden = true; ov.textContent = ''; document.body.style.overflow = ''; if (dismissed && auto && !done) fbDismissed(); if (prev && prev.focus) { try { prev.focus(); } catch (e) { /* ignore */ } } };
   const key = e => {
     if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
     if (e.key === 'Tab') { const f = [...ov.querySelectorAll('button,textarea,summary,input')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
@@ -880,7 +915,7 @@ export async function showFeedback(auto) {
     if (!has()) { close(true); return; }
     busy = true; err = ''; draw();
     try {
-      const r = await api.call('feedback', { lang, ver: CONFIG.VERSION, a: ans }, '');
+      const r = await api.call('feedback', { lang, ver: CONFIG.VERSION, a: ans, photos: photos.map(p => p.b64) }, '');
       if (!r || !r.ok) throw new Error((r && r.error) || 'fail');
       done = true; busy = false; fbAnswered(); draw(); setTimeout(() => { if (ov.querySelector('.fbthanks')) close(false); }, 3000);
     } catch (e) { busy = false; err = t('Could not send. Try again.'); draw(); }
@@ -898,17 +933,17 @@ export async function showFeedback(auto) {
           h('div', { class: 'fbl' }, h('span', { text: cfg.scale[0] }), h('span', { text: cfg.scale[cfg.scale.length - 1] })),
           h('div', { class: 'fbsel', 'aria-live': 'polite', text: a.s ? cfg.scale[a.s - 1] : '' }));
         const ta = h('textarea', { rows: '2', maxlength: String(cfg.q[cfg.q.length - 1].max || 500), 'aria-label': t('Add a note'), oninput: e => { a.n = e.target.value; } }); ta.value = a.n;
-        body.append(h('details', Object.assign({ class: 'grp' }, a.n ? { open: '' } : {}), h('summary', { text: '+ ' + t('Add a note') }), h('div', { class: 'fld', style: 'display:block;padding:8px 14px' }, ta)));
+        body.append(h('details', Object.assign({ class: 'grp' }, a.n ? { open: '' } : {}), h('summary', { text: '+ ' + t('Add a note') }), h('div', { class: 'fld', style: 'display:block;padding:8px 14px' }, ta)), picBtn(true));
       } else {
         const max = q.max || 500, ta = h('textarea', { rows: '5', maxlength: String(max), 'aria-labelledby': 'fbq', style: 'width:calc(100% - 28px);margin:0 14px;padding:10px 12px;min-height:120px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-size:16px' }), cnt = h('div', { class: 'fbcnt', text: String(ans[q.id].length) + ' / ' + fmtNum(max) });
         ta.value = ans[q.id]; ta.oninput = e => { ans[q.id] = e.target.value; cnt.textContent = e.target.value.length + ' / ' + fmtNum(max); const b = ov.querySelector('.fbsend'); if (b) b.disabled = !has(); };
-        body.append(ta, cnt);
+        body.append(ta, cnt, picBlock());
       }
       body.append(h('div', { class: 'fbstep', text: t('Question') + ' ' + (step + 1) + ' ' + t('of') + ' ' + cfg.q.length }));
       if (err) body.append(h('div', { class: 'errl', role: 'alert', text: err }));
     }
     const foot = done || busy ? null : h('footer', {},
-      h('button', { class: 'btn', type: 'button', onclick: () => (last ? send(true) : close(true)) }, last ? t('Skip') : t('Not now')),
+      (last && photos.length) ? null : h('button', { class: 'btn', type: 'button', onclick: () => (last ? send(true) : close(true)) }, last ? t('Skip') : t('Not now')),
       h('button', { class: 'btn primary fbsend', type: 'button', disabled: last && !has(), onclick: () => (last ? send(false) : (step++, draw())) }, last ? t('Send') : t('Next')));
     const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fbt' },
       h('header', {}, h('h2', { id: 'fbt', text: t('Quick question') }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Close'), onclick: () => close(true) }, '✕')), body, foot);
@@ -916,7 +951,8 @@ export async function showFeedback(auto) {
     const f = sheet.querySelector(step === cfg.q.length - 1 && !done && !busy ? 'textarea' : '.fbs button, .btn.primary'); if (f && !done) f.focus({ preventScroll: true });
   };
   ov.onclick = e => { if (e.target === ov) close(true); };
-  document.addEventListener('keydown', key, true);
+  ov.ondragover = e => { e.preventDefault(); }; ov.ondrop = e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); };
+  document.addEventListener('keydown', key, true); document.addEventListener('paste', onPaste, true);
   ov.hidden = false; document.body.style.overflow = 'hidden'; draw();
   window.__fbLang = () => { if (getLang() !== lang) { lang = getLang(); api.call('feedbackCfg', { lang }).then(c => { if (c && c.q) { cfg.q.forEach((q, i) => { q.text = c.q[i].text; }); cfg.scale = c.scale; if (!ov.hidden) draw(); } }).catch(() => {}); } };
 }
