@@ -116,8 +116,8 @@ const ALL_VIEWS = [
 // view-level buttons (like AppSheet's Add buttons): start = Empieza chooser, add = additions
 export const VBAR = { planIncoming: { start: ['plug', 'fin'], add: ['plug', 'fin'], slip: true }, planPlugs: { start: ['plug'], add: ['plug'] }, planFinished: { start: ['fin'], add: ['fin'] }, plant2in: { start: ['fin'], add: ['fin'] } };
 export const ENABLED = ['planIncoming', 'planPlugs', 'planFinished', 'plant2in', 'addLabels', 'flagPlugs', 'flagFinished'];
-// Bottom bar: 4 views + "More". 2in is a switch inside Finished; the other views live in the More sheet (grouped by job).
-export const BAR = ['planIncoming', 'planPlugs', 'planFinished', 'addLabels'];
-export const MORE = [{ title: 'Flagging', ids: ['flagPlugs', 'flagFinished'] }];
+// Bottom bar: 4 views + "More" (Finished and 2in are separate tabs again, like AppSheet); the other views live in the More sheet (grouped by job).
+export const BAR = ['planIncoming', 'planPlugs', 'planFinished', 'plant2in'];
+export const MORE = [{ title: 'Labels', ids: ['addLabels'] }, { title: 'Flagging', ids: ['flagPlugs', 'flagFinished'] }];
 export const VIEWS = ALL_VIEWS.filter(v => ENABLED.includes(v.id));
 export const viewById = id => VIEWS.find(v => v.id === id);

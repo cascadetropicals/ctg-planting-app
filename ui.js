@@ -65,7 +65,7 @@ const TAB_UI = {
   finAddition: ['Addition', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>']
 };
 const MORE_IDS = () => MORE.flatMap(g => g.ids).filter(id => viewById(id));
-const tabOf = id => id === 'plant2in' ? 'planFinished' : MORE_IDS().includes(id) ? 'more' : id;
+const tabOf = id => MORE_IDS().includes(id) ? 'more' : id;
 // one bottom-bar button (also used inside the More pop-up so both look exactly the same)
 function tabBtn(id, name, label, svg, count, selected, on) {
   const ico = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ico.setAttribute('viewBox', '0 0 24 24'); ico.setAttribute('aria-hidden', 'true'); ico.innerHTML = svg;
@@ -108,10 +108,6 @@ function go(id) {
 // ---------------- list ----------------
 function renderChips() {
   const el = $('#chips'), v = view(); el.textContent = '';
-  if (v.id === 'planFinished' || v.id === 'plant2in') { // 2in is a switch inside Finished (AppSheet had it as its own tab)
-    const sw = (id, label) => h('button', { type: 'button', 'aria-pressed': U.view === id, onclick: () => { if (U.view !== id) go(id); } }, label + ' ' + fmtNum(U.counts[id] || 0));
-    el.append(h('div', { class: 'seg', role: 'group', 'aria-label': t('Size') }, sw('planFinished', t('All')), sw('plant2in', '2in')));
-  }
   if (v.chips) {
     for (const n of CHIPS[v.chips]) el.append(h('button', { class: 'chip', type: 'button', 'aria-pressed': chipOn(v.chips, n), onclick: () => { toggleChip(v.chips, n); U.limit = 60; renderList(); renderChips(); } }, n));
   } else if (v.vendorPicker) {
