@@ -288,32 +288,6 @@ function empiezaGo(kind) {
   if (last && Date.now() - last < 3 * 3600 * 1000) choose(tTitle(label), tAgain(label, ago(last), hhmm(last)), [{ label: 'Yes, submit again', run: go }, { label: 'No, cancel', run: () => {} }]);
   else go();
 }
-// Lunch alert: from 12:40 Pacific time, until someone taps Empieza (plugs or finished) after 12:40. Only while the app is open.
-const ALERT_FROM = 12 * 60 + 40, ALERT_TO = 17 * 60; // minutes after midnight, Pacific
-const pt = t => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).map(x => [x.type, x.value])); return { day: p.year + p.month + p.day, min: Number(p.hour) * 60 + Number(p.minute) }; };
-let snoozeUntil = 0;
-// Returns 'start' (no Empieza yet today, e.g. right after signing in), 'lunch' (none since 12:40 PT) or '' (nothing to show).
-function empDue() {
-  if (!S.user || !S.loaded || Date.now() < snoozeUntil) return '';
-  const n = pt(Date.now()), ts = ['plug', 'fin'].map(empLast).filter(Boolean).map(pt).filter(l => l.day === n.day);
-  if (!ts.length) return 'start';
-  if (n.min < ALERT_FROM || n.min >= ALERT_TO) return '';
-  return ts.some(l => l.min >= ALERT_FROM) ? '' : 'lunch';
-}
-function checkLunch() {
-  const ex = document.querySelector('#lunchAlert'), due = empDue();
-  if (!due) { if (ex) ex.remove(); return; }
-  if (ex || !$('#overlay').hidden) return; // already showing, or someone is filling in a form: try again in 30 s
-  const close = () => document.querySelector('#lunchAlert')?.remove();
-  const doIt = k => () => { close(); empieza(k); };
-  const el = h('div', { id: 'lunchAlert', role: 'alertdialog', 'aria-modal': 'true' },
-    h('div', { class: 'box' }, h('div', { class: 'big', text: due === 'start' ? '🌱' : '🍽️' }), h('h2', { text: due === 'start' ? 'Starting work?' : 'Back from lunch?' }),
-      h('p', { text: due === 'start' ? 'Tap Empieza now to start your day, so your work time is recorded correctly.' : 'Tap Empieza now, so your work time is recorded correctly.' }),
-      h('button', { class: 'btn primary big', type: 'button', onclick: doIt('plug') }, 'Plugs – Empieza'),
-      h('button', { class: 'btn primary big', type: 'button', onclick: doIt('fin') }, 'Finished – Empieza'),
-      h('button', { class: 'btn', type: 'button', onclick: () => { snoozeUntil = Date.now() + 10 * 60000; close(); } }, due === 'start' ? 'Not yet – remind me in 10 min' : 'Not back yet – remind me in 10 min')));
-  document.body.append(el); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { /* ignore */ }
-}
 let askedTablet = false;
 export function askTablet(force) {
   const list = (S.L.lists || {}).tabletEmail || []; if (!list.length) return;
@@ -326,9 +300,10 @@ function renderVbar() {
   const START = { plug: { label: 'Plugs – Empieza  (' + empStatus('plug') + ')', run: () => empieza('plug') }, fin: { label: 'Finished – Empieza  (' + empStatus('fin') + ')', run: () => empieza('fin') } };
   const ADD = { plug: { label: 'Plugs Addition', run: () => openForm('plugAddition', {}, { sentKey: null, landing: view().id === 'planIncoming' ? 'incPlug' : null }) }, fin: { label: 'Finished Addition', run: () => openForm('finAddition', {}, { sentKey: null, landing: view().id === 'planIncoming' ? 'incFin' : null }) } };
   if (cfg.start) {
-    const st = cfg.start.map(k => KL[k] + ' ' + empStatus(k)).join(' · '), ok = cfg.start.every(k => sameDay(empLast(k)));
-    bar.append(h('button', { class: 'btn primary emp' + (ok ? '' : ' warn'), type: 'button', onclick: () => cfg.start.length === 1 ? START[cfg.start[0]].run() : choose('Empieza – start work', 'Tap this every time you start again: morning, after break, lunch, pulling or other work. It is saved right away with your name.', cfg.start.map(k => START[k])) },
-      h('b', { text: 'Empieza' }), h('small', { text: st })));
+    // One plain Empieza button: it does not matter whether the person works on plugs or finished. Incoming has both lists: the record goes to Finished.
+    const last = Math.max(0, ...cfg.start.map(empLast)), ok = sameDay(last), kind = cfg.start.length === 1 ? cfg.start[0] : 'fin';
+    bar.append(h('button', { class: 'btn primary emp' + (ok ? '' : ' warn'), type: 'button', onclick: () => START[kind].run() },
+      h('b', { text: 'Empieza' }), h('small', { text: ok ? '✓ ' + hhmm(last) : t('not yet today') })));
   }
   if (cfg.slip) bar.append(h('button', { class: 'btn', type: 'button', onclick: showSlip }, '📷 ' + t('Packing slip photo')));
   if (cfg.add) bar.append(h('button', { class: 'btn', type: 'button', onclick: () => cfg.add.length === 1 ? ADD[cfg.add[0]].run() : choose('Add a planting record', 'For plants that are not in the list.', cfg.add.map(k => ADD[k])) }, '+ Addition'));
@@ -812,8 +787,6 @@ export function mount() {
   });
   renderAll();
   fbNoteDay(); setInterval(fbTick, FB.CHECK_MS);
-  setTimeout(checkLunch, 1500); // right after signing in / opening the app
-  setInterval(checkLunch, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLunch(); }); window.__lunchCheck = checkLunch;
 }
 export const refreshUI = () => renderAll();
 // static texts in index.html carry data-t (text) / data-tp (placeholder) / data-ta (aria-label) with the English original
@@ -825,7 +798,7 @@ export function translateStatic() {
 }
 export function applyLang(l) {
   setLang(l); translateStatic(); if (window.__fbLang) window.__fbLang();
-  if (S.user && !$('#app').hidden) { renderAll(); document.querySelector('#lunchAlert')?.remove(); if (window.__lunchCheck) window.__lunchCheck(); }
+  if (S.user && !$('#app').hidden) { renderAll(); }
 }
 
 // ---------------- feedback popup (anonymous, short, about once a month) ----------------
@@ -878,7 +851,7 @@ function fbDue() {
     && Date.now() - fbStart > FB.DELAY_MS && fbGet(FBK.days, []).length >= FB.MIN_DAYS
     && Date.now() - fbGet(FBK.last, 0) > FB.COOLDOWN_DAYS * 86400000 && Date.now() > fbGet(FBK.snooze, 0)
     && (fbGet(FBK.month, '') !== fbMonth() || fbGet(FBK.dismiss, 0) < FB.MAX_DISMISS)
-    && ov && ov.hidden && !document.querySelector('#lunchAlert') && !U.sel;
+    && ov && ov.hidden && !U.sel;
 }
 window.__fbTest = { FB, fbDue: () => fbDue(), tick: () => fbTick() }; // test hook (no effect for users)
 export function fbTick() { if (fbDue()) showFeedback(true); }
