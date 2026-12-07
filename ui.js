@@ -44,11 +44,13 @@ function compute(v) {
   if (q) rows = rows.filter(r => norm([r.Genus, r.Variety, r.Vendor, r.Size, r.Location, r['Forecast #'], r['Plant Date'], r['Plug Location']].join(' ')).includes(q));
   return rows.sort(v.sort).sort((a, b) => groupRank(v, a) - groupRank(v, b)); // stable: this week first, then last week, then older
 }
+// the number on these tabs counts only what is not planted yet (planted rows stay in the list, at the bottom)
+const UNPLANTED_COUNT = new Set(['planIncoming', 'planPlugs', 'planFinished', 'plant2in']);
 function computeCounts() {
   const C = context(), c = {};
   for (const v of VIEWS) {
     if (v.kind === 'vendors') c[v.id] = (S.tables.vendors || []).length;
-    else if (v.table) { let n = 0; for (const r of S.tables[v.table] || []) if (v.slice(r, C)) n++; c[v.id] = n; }
+    else if (v.table) { let n = 0; for (const r of S.tables[v.table] || []) if (v.slice(r, C) && (!UNPLANTED_COUNT.has(v.id) || !r['Planted on App'])) n++; c[v.id] = n; }
   }
   U.counts = c;
 }
