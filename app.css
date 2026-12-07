@@ -61,6 +61,7 @@ button{cursor:pointer}
 .tab[aria-selected=true] svg{stroke-width:2.6}
 .tab .n{font:700 12px/1 var(--font);padding:4px 7px;border-radius:999px;background:var(--line-2);color:var(--ink-2);min-width:22px;text-align:center}
 .tab[aria-selected=true] .n{background:var(--spruce-tint);color:var(--spruce)}
+.tab .n.over,.tab[aria-selected=true] .n.over{left:auto;right:calc(50% + 18px);background:var(--red);color:#fff}
 .main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0}
 .listpane{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--surface)}
 .detailpane{display:none;min-height:0;min-width:0;overflow:auto;background:var(--paper)}

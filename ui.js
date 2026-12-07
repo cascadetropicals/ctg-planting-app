@@ -47,12 +47,17 @@ function compute(v) {
 // the number on these tabs counts only what is not planted yet (planted rows stay in the list, at the bottom)
 const UNPLANTED_COUNT = new Set(['planIncoming', 'planPlugs', 'planFinished', 'plant2in']);
 function computeCounts() {
-  const C = context(), c = {};
+  const C = context(), c = {}, over = {};
+  const limit21 = addDays(C.today, -21);
   for (const v of VIEWS) {
     if (v.kind === 'vendors') c[v.id] = (S.tables.vendors || []).length;
-    else if (v.table) { let n = 0; for (const r of S.tables[v.table] || []) if (v.slice(r, C) && (!UNPLANTED_COUNT.has(v.id) || !r['Planted on App'])) n++; c[v.id] = n; }
+    else if (v.table) { let n = 0; for (const r of S.tables[v.table] || []) {
+      if (!v.slice(r, C)) continue;
+      if (v.id === 'addLabels') { if (r['Label added']) continue; if (String(r['Actual Plant Date']) <= limit21) over[v.id] = (over[v.id] || 0) + 1; n++; continue; } // Labels: only plants still without a label; red = planted 21+ days ago
+      if (!UNPLANTED_COUNT.has(v.id) || !r['Planted on App']) n++;
+    } c[v.id] = n; }
   }
-  U.counts = c;
+  U.counts = c; U.over = over;
 }
 
 // ---------------- tabs ----------------
@@ -69,10 +74,11 @@ const TAB_UI = {
 const MORE_IDS = () => MORE.flatMap(g => g.ids).filter(id => viewById(id));
 const tabOf = id => MORE_IDS().includes(id) ? 'more' : id;
 // one bottom-bar button (also used inside the More pop-up so both look exactly the same)
-function tabBtn(id, name, label, svg, count, selected, on) {
+function tabBtn(id, name, label, svg, count, selected, on, over) {
   const ico = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ico.setAttribute('viewBox', '0 0 24 24'); ico.setAttribute('aria-hidden', 'true'); ico.innerHTML = svg;
   return h('button', { class: 'tab', role: 'tab', 'aria-selected': selected, 'aria-label': name, title: name, 'data-id': id, onclick: on },
-    ico, h('span', { class: 'lb', text: label }), count != null ? h('span', { class: 'n', text: fmtNum(count) }) : null);
+    ico, h('span', { class: 'lb', text: label }), count != null ? h('span', { class: 'n', text: fmtNum(count) }) : null,
+    over ? h('span', { class: 'n over', text: fmtNum(over), title: t('Planted 21+ days ago, label not added yet') }) : null);
 }
 function renderTabs() {
   closeMore();
@@ -84,7 +90,8 @@ function renderTabs() {
   });
   const mids = MORE_IDS();
   if (mids.length) { const total = mids.reduce((a, id) => a + (U.counts[id] || 0), 0);
-    nav.append(tabBtn('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', total || null, cur === 'more', toggleMore)); }
+    nav.append(tabBtn('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', total || null, cur === 'more', toggleMore, mids.reduce((a, id) => a + ((U.over || {})[id] || 0), 0)));
+  }
 }
 // "More": the other views pop up in a vertical stack right above the More tab, same look as the bottom tabs
 function closeMore() { const m = document.getElementById('moremenu'); if (m) m.remove(); document.removeEventListener('pointerdown', moreAway, true); document.removeEventListener('keydown', moreKey, true); const b = document.querySelector('.tab[data-id=more]'); if (b) b.removeAttribute('aria-expanded'); }
@@ -95,7 +102,7 @@ function toggleMore() {
   const btn = document.querySelector('.tab[data-id=more]'); if (!btn) return;
   const r = btn.getBoundingClientRect(), menu = h('div', { class: 'moremenu', id: 'moremenu', role: 'menu' });
   MORE_IDS().forEach(id => { const v = viewById(id), ui = TAB_UI[id] || [v.name, '<circle cx="12" cy="12" r="8"/>'];
-    menu.append(tabBtn(id, v.name, v.name, ui[1], U.counts[id], U.view === id, () => { closeMore(); go(id); })); });
+    menu.append(tabBtn(id, v.name, v.name, ui[1], U.counts[id], U.view === id, () => { closeMore(); go(id); }, (U.over || {})[id])); });
   menu.style.left = r.left + 'px'; menu.style.width = r.width + 'px'; menu.style.bottom = (innerHeight - r.top) + 'px';
   document.body.append(menu); btn.setAttribute('aria-expanded', 'true');
   document.addEventListener('pointerdown', moreAway, true); document.addEventListener('keydown', moreKey, true);
