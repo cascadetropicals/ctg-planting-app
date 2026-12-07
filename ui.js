@@ -746,6 +746,15 @@ export async function showAudit() {
   }
   scan();
 }
+// theme: Automatic (follows the phone) -> Light -> Dark, saved on this device
+const THEME_NAMES = { auto: 'Automatic', light: 'Light', dark: 'Dark' };
+const getTheme = () => { try { const v = localStorage.getItem('ctg_theme'); return v === 'light' || v === 'dark' ? v : 'auto'; } catch (e) { return 'auto'; } };
+function cycleTheme() {
+  const next = { auto: 'light', light: 'dark', dark: 'auto' }[getTheme()];
+  try { if (next === 'auto') localStorage.removeItem('ctg_theme'); else localStorage.setItem('ctg_theme', next); } catch (e) { /* ignore */ }
+  if (next === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', next);
+  toast(t('Theme') + ': ' + t(THEME_NAMES[next]));
+}
 export function openMenu() {
   const m = $('#menu'); m.textContent = '';
   m.append(h('div', { class: 'info', text: tSignedIn(S.user ? S.user.name : '') }));
@@ -753,6 +762,7 @@ export function openMenu() {
   else if (((S.L.lists || {}).tabletEmail || []).length) m.append(h('button', { type: 'button', onclick: () => { m.hidden = true; askTablet(true); } }, tTablet(S.tablet)));
   if (S.lastErr) m.append(h('div', { class: 'errl', text: S.lastErr }));
   m.append(h('button', { type: 'button', onclick: () => { m.hidden = true; applyLang(getLang() === 'es' ? 'en' : 'es'); } }, t('Language') + ': ' + (getLang() === 'es' ? 'Español → English' : 'English → Español')),
+    h('button', { type: 'button', onclick: () => { m.hidden = true; cycleTheme(); } }, t('Theme') + ': ' + t(THEME_NAMES[getTheme()])),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showUsers(); } }, t('Current users')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showFeedback(false); } }, t('Give feedback')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showDevices(); } }, t('Devices and names')),

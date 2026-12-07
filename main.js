@@ -72,7 +72,7 @@ async function setupGoogle() {
       try { await login(name, r.credential); await enter(true); }
       catch (er) { $('#loginErr').textContent = er.net ? t('No connection. Try again.') : (er.message || t('Could not sign in')); }
     } });
-    const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const dk = document.documentElement.getAttribute('data-theme'); const dark = dk ? dk === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     const gw = Math.max(220, Math.min(380, ($('#loginForm').clientWidth || 340) - 44));
     window.google.accounts.id.renderButton($('#gbtn'), { theme: dark ? 'filled_black' : 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'left', width: gw });
     $('#loginGo').hidden = true; if ($('#nameStep').hidden) $('#gbox').hidden = false;
