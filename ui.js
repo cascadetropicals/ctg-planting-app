@@ -48,12 +48,10 @@ function compute(v) {
 const UNPLANTED_COUNT = new Set(['planIncoming', 'planPlugs', 'planFinished', 'plant2in']);
 function computeCounts() {
   const C = context(), c = {}, over = {};
-  const limit21 = addDays(C.today, -21);
   for (const v of VIEWS) {
     if (v.kind === 'vendors') c[v.id] = (S.tables.vendors || []).length;
     else if (v.table) { let n = 0; for (const r of S.tables[v.table] || []) {
       if (!v.slice(r, C)) continue;
-      if (v.id === 'addLabels') { if (r['Label added']) continue; if (String(r['Actual Plant Date']) <= limit21) over[v.id] = (over[v.id] || 0) + 1; n++; continue; } // Labels: only plants still without a label; red = planted 21+ days ago
       if (!UNPLANTED_COUNT.has(v.id) || !r['Planted on App']) n++;
     } c[v.id] = n; }
   }
