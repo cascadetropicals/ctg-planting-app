@@ -66,6 +66,8 @@ const TAB_UI = {
   planPlugs: ['Plugs', '<path d="M12 21v-8"/><path d="M12 13c-4 0-6-2-6-6 4 0 6 2 6 6z"/><path d="M12 15c0-3 2-5 6-5 0 4-2 5-6 5z"/>'],
   planFinished: ['Finished', '<path d="M6 11h12l-1.5 9h-9z"/><path d="M12 11V5"/><path d="M12 8c-3 0-4-2-4-4 3 0 4 1 4 4zM12 8c0-2 1-3 4-3 0 2-1 3-4 3z"/>'],
   plant2in: ['2in', '<path d="M7 12h10l-1 7H8z"/><path d="M12 12V7"/><path d="M12 9c-2 0-3-1-3-3 2 0 3 1 3 3z"/>'],
+  urcPrio: ['URC Priority', '<path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z"/>'],
+  incVendors: ['Incoming URC/TC', '<path d="M3 12l5 5L21 6"/>'],
   addLabels: ['Labels', '<path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.4"/>'],
   flagPlugs: ['Flagging Plugs', '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>'],
   flagFinished: ['Flagging Finished', '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>'],
@@ -164,6 +166,7 @@ function vendorRow(r) {
 // header like AppSheet: "Planting Plugs | wk 47 / 48" (the week text comes from the DD tab; shown only when it exists)
 const HEAD = { planIncoming: ['Planting Incoming URC/TC', 'Incoming URC/TC'], planPlugs: ['Planting Plugs', 'Planting Plugs'], planFinished: ['Planting Finished', 'Planting Finished 2'], plant2in: ['2in Planting', 'Planting Finished 2'] };
 function viewTitle(v) {
+  if (v.id === 'incVendors' || v.id === 'urcPrio') return v.name + ' | wk ' + usWeek(todayISO());
   const hd = HEAD[v.id]; if (!hd) return v.name;
   if (v.id === 'planIncoming') return hd[0] + ' | wk ' + usWeek(todayISO()); // AppSheet: "Planting Incoming URC/TC | wk " & WEEKNUM(today())
   const w = (S.L.weeks || {})[hd[1]]; return hd[0] + (w ? ' | ' + w : '');
