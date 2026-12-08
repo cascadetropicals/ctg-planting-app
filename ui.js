@@ -106,7 +106,7 @@ function toggleMore() {
   if (document.getElementById('moremenu')) { closeMore(); return; }
   const btn = document.querySelector('.tab[data-id=more]'); if (!btn) return;
   const r = btn.getBoundingClientRect(), menu = h('div', { class: 'moremenu', id: 'moremenu', role: 'menu' });
-  MORE_IDS().forEach(id => { const v = viewById(id), ui = TAB_UI[id] || [v.name, '<circle cx="12" cy="12" r="8"/>'];
+  MORE_IDS().slice().reverse().forEach(id => { const v = viewById(id), ui = TAB_UI[id] || [v.name, '<circle cx="12" cy="12" r="8"/>'];
     menu.append(tabBtn(id, v.name, v.name, ui[1], U.counts[id], U.view === id, () => { closeMore(); go(id); }, (U.over || {})[id])); });
   menu.style.left = r.left + 'px'; menu.style.width = r.width + 'px'; menu.style.bottom = (innerHeight - r.top) + 'px';
   document.body.append(menu); btn.setAttribute('aria-expanded', 'true');
