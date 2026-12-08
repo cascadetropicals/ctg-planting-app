@@ -21,7 +21,7 @@ export const CHIPS = {
 
 // C = context {today, week, confirmed:Set(vendor), on(group,name)->bool, urcVendors:[...] }
 const ok15 = (r, C) => r['Plant Date'] >= addDays(C.today, -15);
-const audit = (r, C) => r['Plant Date'] < addDays(C.today, -15) && r['Plant Date'] >= addDays(C.today, -45);
+const audit = (r, C) => r['Plant Date'] < addDays(C.today, -15) && r['Plant Date'] > addDays(C.today, -45); // AppSheet: Plant Date < today-15 and > today-45 (both strict)
 
 const SLICES = {
   planIncoming: (r, C) => blank(r['Reason why not planted']) && recentTs(r, C) && ((r['Incoming Week'] === C.week && (C.confirmed.has(lc(r.Vendor)) || r['Planted on App'])) || r['Incoming Week'] === C.prevWeek),

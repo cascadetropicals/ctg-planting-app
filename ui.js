@@ -171,7 +171,13 @@ function vendorRow(r) {
 // header like AppSheet: "Planting Plugs | wk 47 / 48" (the week text comes from the DD tab; shown only when it exists)
 const HEAD = { planIncoming: ['Planting Incoming URC/TC', 'Incoming URC/TC'], planPlugs: ['Planting Plugs', 'Planting Plugs'], planFinished: ['Planting Finished', 'Planting Finished 2'], plant2in: ['2in Planting', 'Planting Finished 2'] };
 function viewTitle(v) {
-  if (v.id === 'incVendors' || v.id === 'urcPrio') return v.name + ' | wk ' + usWeek(todayISO());
+  // headers copied from AppSheet (formulas read from its app definition)
+  const wkT = (S.L.weeks || {});
+  if (v.id === 'incVendors') return v.name + ' | ' + (wkT['Incoming URC/TC'] || 'wk ' + usWeek(todayISO())); // DD tab week text
+  if (v.id === 'urcPrio') return v.name + ' | wk ' + usWeek(todayISO());
+  if (v.id === 'incAudit') return 'Incoming Audit last week | wk ' + (usWeek(todayISO()) - 1);
+  if (v.id === 'finAudit' || v.id === 'plugsAudit') return (v.id === 'finAudit' ? 'Finished audit' : 'Plug audit') + ' | wk ' + usWeek(addDays(todayISO(), -45)) + '-' + usWeek(addDays(todayISO(), -15));
+  if (v.id === 'flagUrc') return v.name + (wkT['Flagging Plugs'] ? ' | ' + wkT['Flagging Plugs'] : ''); // AppSheet takes DD row 4 (Flagging Plugs)
   const hd = HEAD[v.id]; if (!hd) return v.name;
   if (v.id === 'planIncoming') return hd[0] + ' | wk ' + usWeek(todayISO()); // AppSheet: "Planting Incoming URC/TC | wk " & WEEKNUM(today())
   const w = (S.L.weeks || {})[hd[1]]; return hd[0] + (w ? ' | ' + w : '');
