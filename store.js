@@ -217,11 +217,19 @@ async function flush() {
 }
 
 // ---------- polling ----------
+// The server keeps its copy of the sheets fresh without any timer: when a ping says that copy is older than 4 minutes, one open app asks the server to refresh it
+// in the background (errors ignored, nothing shown), so nobody has to wait for a rebuild. The server refuses to store anything older than the latest save.
+let warming = false;
+function warmIfOld(r) {
+  if (warming || api.isDemo() || !r || typeof r.warmAge !== 'number' || r.warmAge < 240000) return;
+  warming = true; api.call('warm', {}, S.user.token).catch(() => {}).finally(() => { warming = false; });
+}
 async function poll() {
   if (document.hidden || flushing || S.queue.length) return;
   try {
     const r = await api.call('ping', {}, S.user.token);
     if (r.seq != null && r.seq !== S.seq) await loadAll();
+    warmIfOld(r);
     await presence('ping');
     if (S.status === 'offline') setStatus('saved');
   } catch (e) { if (e.auth) logout(); else setStatus('offline'); }
