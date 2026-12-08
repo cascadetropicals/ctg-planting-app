@@ -146,9 +146,11 @@ function rowEl(v, r) {
   if (r['Label added']) tags.push(h('span', { class: 'tag green', text: 'Label added' }));
   const ls = labelSent(v, r); if (ls) tags.push(h('span', { class: 'tag blue', text: t('Labels sent') + ' ' + hhmm(ls.t) + (ls.by ? ' · ' + ls.by : '') }));
   const sz = v.kind === 'urc' ? (r['URC Priority'] || '–') : (r.Size || '');
-  return h('div', { class: 'row' + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'])) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
+  const pn = v.kind === 'urc' ? Number(r['URC Priority']) : 0; // URC Priority tab: whole row coloured by priority like AppSheet (1 red, 2 blue, 3 amber)
+  if (v.kind === 'urc' && r._exp) tags.push(h('span', { class: 'tag pink', text: t('Expensive') }));
+  return h('div', { class: 'row' + (pn >= 1 && pn <= 3 ? ' pr' + pn : '') + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'])) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
     sz !== '' ? h('div', { class: 'sz', text: String(sz) }) : null,
-    h('div', { class: 'tx' }, h('div', { class: 't1', text: ((r.Genus || '') + ' ' + (r.Variety || '')).trim() || r['Vendor Name'] || '' }),
+    h('div', { class: 'tx' }, h('div', { class: 't1' + (r._exp ? ' exp' : ''), text: ((r.Genus || '') + ' ' + (r.Variety || '')).trim() || r['Vendor Name'] || '' }),
       h('div', { class: 't2' }, h('span', { class: 'subs', text: subs.join(' · ') }), tags)),
     quickBtn(v, r));
 }
@@ -254,7 +256,7 @@ function renderDetail() {
   if (!r || v.kind === 'vendors') { d.append(h('div', { class: 'empty' }, h('b', { text: 'Select an item' }), h('p', { text: 'Details and actions appear here.' }))); return; }
   d.append(h('div', { class: 'dhead' },
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back', onclick: () => { U.sel = null; $('#app').classList.remove('phone-detail'); renderList(); renderDetail(); } }, '←'),
-    h('div', { class: 'ttl' }, ((r.Genus || '') + ' ' + (r.Variety || '')).trim(), h('small', { text: [r.Size, r.Vendor || r.Location].filter(Boolean).join(' · ') }))));
+    h('div', { class: 'ttl' + (r._exp ? ' exp' : '') }, ((r.Genus || '') + ' ' + (r.Variety || '')).trim(), h('small', { text: [r.Size, r.Vendor || r.Location].filter(Boolean).join(' · ') }))));
   const body = h('div', { class: 'dbody' });
     const MAIN = MAIN_ACTIONS;
   const keys = (v.actions || []).filter(k => ACTIONS[k] && ACTIONS[k].show(r) && k !== 'qualityPhoto');

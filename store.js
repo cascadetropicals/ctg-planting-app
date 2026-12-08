@@ -10,7 +10,7 @@ export const S = {
   user: LS.get('ctg_user', null), tablet: LS.get('ctg_tablet', ''), tables: {}, L: emptyL(), seq: 0, queue: LS.get('ctg_q', []), status: 'saved', loaded: false,
   prefs: LS.get('ctg_prefs', { chips: {}, urc: [] }), sent: LS.get('ctg_sent', {}), lastErr: ''
 };
-function emptyL() { return { dd: { byDesc: new Map(), byPlant: new Map(), list: [] }, grow: new Map(), growFin: new Map(), ddSize: {}, ddPlant: {}, stock: {}, inv: new Map(), lists: {}, weeks: {}, prio: new Map() }; }
+function emptyL() { return { dd: { byDesc: new Map(), byPlant: new Map(), list: [] }, grow: new Map(), growFin: new Map(), ddSize: {}, ddPlant: {}, stock: {}, inv: new Map(), lists: {}, weeks: {}, prio: new Map(), price: new Map() }; }
 
 const subs = new Set();
 export const subscribe = f => (subs.add(f), () => subs.delete(f));
@@ -19,8 +19,20 @@ const setStatus = (s, err) => { if (S.status !== s || err) { S.status = s; S.las
 const saveQ = () => LS.set('ctg_q', S.queue);
 
 // ---------- derived ----------
+// AppSheet pink rule "expensive": CT Price of "Genus Variety - Size" above 10 (2in), 20 (4in), 30 (6in)
+const EXP_LIMIT = { '2in': 10, '4in': 20, '6in': 30 };
+const EXP_KEYS = { incoming: ['Size', 'ToContain'], finPlant: ['Size'], flagFin: ['Size'], plugPlant: ['ToContain'], flagPlug: ['ToContain'] };
+function expensive(L, table, r) {
+  for (const k of EXP_KEYS[table] || []) {
+    const lim = EXP_LIMIT[norm(r[k])]; if (!lim) continue;
+    const p = L.price.get(norm((r.Genus || '') + ' ' + (r.Variety || '') + ' - ' + r[k]));
+    if (p > lim) return true;
+  }
+  return false;
+}
 function derive(table, r) {
   const L = S.L;
+  r._exp = expensive(L, table, r);
   if (table === 'incoming') {
     const loc = String(r.Location || '');
     r.Loc = /^cont/i.test(loc) ? 'Cont' : loc.split('-')[0];
@@ -49,6 +61,7 @@ function buildLookups(raw) {
     L.dd.list.push(d);
     if (d.d) L.dd.byDesc.set(norm(d.d), d);
     if (d.p && !L.dd.byPlant.has(norm(d.p))) L.dd.byPlant.set(norm(d.p), d);
+    if (d.d && d.k != null && d.k !== '' && !L.price.has(norm(d.d))) { const pr = parseFloat(String(d.k).replace(/[^0-9.\-]/g, '')); if (!isNaN(pr)) L.price.set(norm(d.d), pr); }
     if (d.p && d.u && !L.prio.has(norm(d.p))) L.prio.set(norm(d.p), d.u); // AppSheet: ANY non-blank URC Priority of the plant (not just the first row)
   }
   for (const g of raw.grow || []) L.grow.set(norm(g.p), { winter: Number(g.w) || 0, summer: Number(g.s) || 0 });

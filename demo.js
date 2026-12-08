@@ -57,7 +57,7 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } c
 const lookups = () => ({
   weeks: { 'Incoming URC/TC': 'wk 46', 'Planting Incoming URC/TC': 'wk 45 / 46', 'Planting Plugs': 'wk 47 / 48', 'Planting Finished 2': 'wk 47 / 48' },
   dd: ITEMS.flatMap(i => [{ d: i.g + ' ' + i.v, p: i.p, u: 1 + (i.p.length % 3), v: '', c: '', i: '' }]).concat(
-    ITEMS.flatMap(i => ['4in', '6in', '8in'].map((s, n) => ({ d: i.g + ' ' + i.v + ' - ' + s, p: i.p, c: 'IC' + n, i: 'N' + i.p, b: '0' + i.p + n, u: '', v: '' })))),
+    ITEMS.flatMap(i => ['4in', '6in', '8in'].map((s, n) => ({ d: i.g + ' ' + i.v + ' - ' + s, p: i.p, c: 'IC' + n, i: 'N' + i.p, b: '0' + i.p + n, u: '', v: '', k: String((parseInt(i.p.slice(1), 10) + n) % 2 ? 40 : 5) })))),
   grow: ITEMS.map(i => ({ p: i.g + ' ' + i.v, w: 8, s: 6 })),
   inv: Array.from({ length: 12 }, (_, n) => ({ code: 'IC' + n, qty: n % 3 })),
   lists: { greenhouse: LOCS, size: ['50', '72', '105', '2in', '4in', '6in', '8in', '10in'], fromContain: ['Cutting', 'URC', 'TC', 'Seed'], toContain: ['72', '105', '4in', '6in'],
