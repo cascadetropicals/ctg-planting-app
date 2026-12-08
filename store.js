@@ -10,7 +10,7 @@ export const S = {
   user: LS.get('ctg_user', null), tablet: LS.get('ctg_tablet', ''), tables: {}, L: emptyL(), seq: 0, queue: LS.get('ctg_q', []), status: 'saved', loaded: false,
   prefs: LS.get('ctg_prefs', { chips: {}, urc: [] }), sent: LS.get('ctg_sent', {}), lastErr: ''
 };
-function emptyL() { return { dd: { byDesc: new Map(), byPlant: new Map(), list: [] }, grow: new Map(), growFin: new Map(), ddSize: {}, ddPlant: {}, stock: {}, inv: new Map(), lists: {}, weeks: {} }; }
+function emptyL() { return { dd: { byDesc: new Map(), byPlant: new Map(), list: [] }, grow: new Map(), growFin: new Map(), ddSize: {}, ddPlant: {}, stock: {}, inv: new Map(), lists: {}, weeks: {}, prio: new Map() }; }
 
 const subs = new Set();
 export const subscribe = f => (subs.add(f), () => subs.delete(f));
@@ -25,7 +25,8 @@ function derive(table, r) {
     const loc = String(r.Location || '');
     r.Loc = /^cont/i.test(loc) ? 'Cont' : loc.split('-')[0];
     const d = L.dd.byPlant.get(norm(r['Plant #']));
-    r['URC Priority'] = d && d.u ? Number(d.u) || d.u : '';
+    const pu = L.prio.get(norm(r['Plant #'])) || (d && d.u) || '';
+    r['URC Priority'] = pu ? Number(pu) || pu : '';
     r._prio = Number(r['URC Priority']) || 999;
     r._video = d && d.v ? String(d.v).replace(/\/view(\?.*)?$/, '/preview') : '';
   }
@@ -48,6 +49,7 @@ function buildLookups(raw) {
     L.dd.list.push(d);
     if (d.d) L.dd.byDesc.set(norm(d.d), d);
     if (d.p && !L.dd.byPlant.has(norm(d.p))) L.dd.byPlant.set(norm(d.p), d);
+    if (d.p && d.u && !L.prio.has(norm(d.p))) L.prio.set(norm(d.p), d.u); // AppSheet: ANY non-blank URC Priority of the plant (not just the first row)
   }
   for (const g of raw.grow || []) L.grow.set(norm(g.p), { winter: Number(g.w) || 0, summer: Number(g.s) || 0 });
   for (const g of raw.growFin || []) L.growFin.set(norm(g.p), { winter: Number(g.w) || 0, summer: Number(g.s) || 0 });

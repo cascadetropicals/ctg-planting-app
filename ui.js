@@ -95,7 +95,7 @@ function renderTabs() {
   });
   const mids = wide() ? [] : MORE_IDS();
   if (mids.length) { const total = mids.reduce((a, id) => a + (U.counts[id] || 0), 0);
-    nav.append(tabBtn('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', total || null, cur === 'more', toggleMore, mids.reduce((a, id) => a + ((U.over || {})[id] || 0), 0)));
+    nav.append(tabBtn('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', null, cur === 'more', toggleMore, mids.reduce((a, id) => a + ((U.over || {})[id] || 0), 0)));
   }
 }
 // "More": the other views pop up in a vertical stack right above the More tab, same look as the bottom tabs
@@ -145,7 +145,7 @@ function rowEl(v, r) {
   if (r.Transferred) tags.push(h('span', { class: 'tag blue', text: 'Transferred' }));
   if (r['Label added']) tags.push(h('span', { class: 'tag green', text: 'Label added' }));
   const ls = labelSent(v, r); if (ls) tags.push(h('span', { class: 'tag blue', text: t('Labels sent') + ' ' + hhmm(ls.t) + (ls.by ? ' · ' + ls.by : '') }));
-  const sz = r.Size || (v.kind === 'urc' ? (r['URC Priority'] || '–') : '');
+  const sz = v.kind === 'urc' ? (r['URC Priority'] || '–') : (r.Size || '');
   return h('div', { class: 'row' + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'])) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
     sz !== '' ? h('div', { class: 'sz', text: String(sz) }) : null,
     h('div', { class: 'tx' }, h('div', { class: 't1', text: ((r.Genus || '') + ' ' + (r.Variety || '')).trim() || r['Vendor Name'] || '' }),
