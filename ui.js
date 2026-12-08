@@ -199,7 +199,7 @@ function renderList() {
   }
   renderVbar();
   $('#searchbar').hidden = v.kind === 'vendors';
-  $('#viewhead').append(h('span', { text: viewTitle(v) }), h('span', { text: fmtNum(U.rows.length) + ' ' + tItems(U.rows.length) }));
+  $('#viewhead').append(h('span', { class: 'vtitle' }, viewTitle(v), h('button', { class: 'ibtn', type: 'button', 'aria-label': t('About this list'), title: t('About this list'), onclick: () => showViewInfo(v) }, 'i')), h('span', { text: fmtNum(U.rows.length) + ' ' + tItems(U.rows.length) }));
   if (!S.loaded) { list.append(waitBox(t('Loading data…'))); return; }
   if (v.kind === 'urc' && !S.prefs.urc.length) { list.append(h('div', { class: 'empty' }, h('b', { text: 'Select incoming vendor' }), h('p', { text: 'Choose a vendor in the list above.' }))); return; }
   if (!U.rows.length) { list.append(h('div', { class: 'empty' }, h('b', { text: 'Nothing here' }), h('p', { text: 'No items match this view right now.' }))); return; }
@@ -674,6 +674,55 @@ export function showUsers() {
     h('div', { class: 'body' }));
   ov.textContent = ''; ov.append(sheet); ov.hidden = false; document.body.style.overflow = 'hidden'; ov.onclick = e => { if (e.target === ov) close(); };
   draw(); presence('ping').then(draw);
+}
+// "i" button next to the list title: what this list shows (filter conditions copied from the AppSheet slice) and how it is sorted
+function viewInfo(v) {
+  const es = getLang() === 'es', T = (en, s) => es ? s : en, C = context();
+  const d15 = fmtDate(addDays(C.today, -15)), d45 = fmtDate(addDays(C.today, -45)), d28 = fmtDate(addDays(C.today, -28));
+  const wk = C.week, pw = C.prevWeek;
+  const R = [], S1 = [];
+  const notPl = T('Not planted yet first, then by Genus (A-Z).', 'Primero lo no plantado, luego por Genus (A-Z).');
+  const notTr = T('Not transferred yet first, then by Genus (A-Z).', 'Primero lo no transferido, luego por Genus (A-Z).');
+  let sort = notPl;
+  const noReasonP = T('"Reason why not planted" is empty.', '"Reason why not planted" está vacío.');
+  const noReasonF = T('"Reason why not flagged" is empty.', '"Reason why not flagged" está vacío.');
+  switch (v.id) {
+    case 'incVendors': R.push(T('Every incoming vendor. Tap a vendor to mark it confirmed (or not).', 'Todos los proveedores de entrada. Toca un proveedor para marcarlo como confirmado (o no).')); sort = T('Vendor name (A-Z).', 'Nombre del proveedor (A-Z).'); break;
+    case 'urcPrio': R.push(T('Incoming Week = ' + wk + '.', 'Incoming Week = ' + wk + '.'), noReasonP, T('Vendor = ' + (C.urcVendors[0] || '(none chosen yet)') + '.', 'Vendor = ' + (C.urcVendors[0] || '(ninguno elegido todavía)') + '.'));
+      sort = T('URC Priority (1 first, no priority last), then not planted first, then Genus.', 'URC Priority (1 primero, sin prioridad al final), luego lo no plantado, luego Genus.'); break;
+    case 'planIncoming': R.push(noReasonP, T('Timestamp is within the last 6 months.', 'El Timestamp es de los últimos 6 meses.'),
+      T('Either: Incoming Week = ' + wk + ' AND the vendor is confirmed (or the row is already planted).', 'O bien: Incoming Week = ' + wk + ' Y el proveedor está confirmado (o la fila ya está plantada).'),
+      T('Or: Incoming Week = ' + pw + ' (last week).', 'O bien: Incoming Week = ' + pw + ' (semana pasada).')); break;
+    case 'incAudit': R.push(T('Incoming Week = ' + (wk - 1) + ' (last week).', 'Incoming Week = ' + (wk - 1) + ' (semana pasada).'), T('Not planted on the app.', 'No plantado en la app.'), noReasonP); break;
+    case 'flagPlugs': R.push(T('From Contain = Cutting.', 'From Contain = Cutting.'), T('Inputs on Order is not more than Goal.', 'Inputs on Order no es mayor que Goal.')); sort = notTr; break;
+    case 'flagUrc': R.push(T('From Contain = URC.', 'From Contain = URC.'), T('Inputs on Order is less than 85% of Goal.', 'Inputs on Order es menos del 85% de Goal.')); sort = notTr; break;
+    case 'flagFinished': R.push(T('All finished-flagging rows (no filter).', 'Todas las filas de marcar terminadas (sin filtro).')); sort = notTr; break;
+    case 'planPlugs': R.push(T('Plant Date is ' + d15 + ' or later (last 15 days and future).', 'Plant Date es ' + d15 + ' o posterior (últimos 15 días y futuro).'), noReasonF); break;
+    case 'plugsAudit': R.push(T('Plant Date is before ' + d15 + ' and after ' + d45 + '.', 'Plant Date es antes del ' + d15 + ' y después del ' + d45 + '.'), noReasonF); break;
+    case 'finAudit': R.push(T('Plant Date is before ' + d15 + ' and after ' + d45 + '.', 'Plant Date es antes del ' + d15 + ' y después del ' + d45 + '.'), noReasonF); break;
+    case 'planFinished': R.push(T('Size is not 2in.', 'Size no es 2in.'), T('Plant Date is ' + d15 + ' or later.', 'Plant Date es ' + d15 + ' o posterior.'), noReasonF); break;
+    case 'plant2in': R.push(T('Size = 2in.', 'Size = 2in.'), T('Plant Date is ' + d15 + ' or later.', 'Plant Date es ' + d15 + ' o posterior.'), noReasonF); break;
+    case 'addLabels': R.push(T('Planted on the app.', 'Plantado en la app.'), T('Actual Plant Date is ' + d28 + ' or later (last 28 days).', 'Actual Plant Date es ' + d28 + ' o posterior (últimos 28 días).'),
+      T('Not Primera Plantation, and the variety does not contain "HB".', 'No es Primera Plantation, y la variedad no contiene "HB".'));
+      sort = T('Label not added first, then Location planted, Actual Plant Date, Genus.', 'Primero sin etiqueta añadida, luego Location planted, Actual Plant Date, Genus.'); break;
+    default: break;
+  }
+  if (v.chips) { const on = (CHIPS[v.chips] || []).filter(n => C.on(v.chips, n)); S1.push(on.length ? T('Filter buttons switched on: ', 'Botones de filtro activados: ') + on.join(', ') + '.' : T('No filter buttons switched on (they narrow the list further).', 'Ningún botón de filtro activado (reducen más la lista).')); }
+  if (U.q) S1.push(T('Search: "', 'Búsqueda: "') + U.q + '".');
+  const all = v.table ? (S.tables[v.table] || []).length : 0;
+  return { R, S1, sort, all };
+}
+function showViewInfo(v) {
+  const ov = $('#overlay'), close = () => { ov.hidden = true; ov.textContent = ''; document.body.style.overflow = ''; };
+  const I = viewInfo(v), es = getLang() === 'es';
+  const ul = (title, items) => items.length ? h('div', { class: 'grp vinfo' }, h('h3', { text: title }), h('ul', {}, items.map(x => h('li', { text: x })))) : null;
+  const body = h('div', { class: 'body' },
+    ul(es ? 'Esta lista muestra las filas donde' : 'This list shows rows where', I.R),
+    ul(es ? 'Orden' : 'Sorted by', [I.sort]), ul(es ? 'Ahora además' : 'Also right now', I.S1),
+    I.all ? h('p', { class: 'hint', text: (es ? 'Se muestran ' : 'Showing ') + fmtNum(U.rows.length) + (es ? ' de ' : ' of ') + fmtNum(I.all) + (es ? ' filas de esta tabla.' : ' rows in this table.') }) : null);
+  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
+    h('header', {}, h('h2', { text: viewTitle(v) }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')), body);
+  ov.textContent = ''; ov.append(sheet); ov.hidden = false; document.body.style.overflow = 'hidden'; ov.onclick = e => { if (e.target === ov) close(); };
 }
 function renderDup() {
   const b = $('#dupbar'); if (!b) return; const d = myDup();
