@@ -80,7 +80,9 @@ button{cursor:pointer}
 .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;color:var(--ink-2)}
 .chip[aria-pressed=true]{background:var(--spruce);border-color:var(--spruce);color:var(--on-spruce)}
 .vtitle{display:inline-flex;align-items:center;gap:8px;min-width:0}
-.ibtn{flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--ink-3);background:transparent;color:var(--ink-3);font:italic 700 14px/1 Georgia,serif;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;position:relative}
+.ibtn{flex:0 0 auto;width:30px;height:30px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);display:inline-grid;place-items:center;padding:0;cursor:pointer;position:relative}
+.ibtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn:active{background:var(--line-2)}
 .ibtn::after{content:"";position:absolute;inset:-10px}
 .sheet .vinfo{padding:12px 14px}.sheet .vinfo h3{margin:0 0 6px;font:700 13px/1.2 var(--display);color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
 .sheet .vinfo ul{margin:0;padding-left:18px}.sheet .vinfo ul,.sheet .vinfo li{text-transform:none;letter-spacing:0;color:var(--ink);font-weight:500}

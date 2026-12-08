@@ -199,7 +199,7 @@ function renderList() {
   }
   renderVbar();
   $('#searchbar').hidden = v.kind === 'vendors';
-  $('#viewhead').append(h('span', { class: 'vtitle' }, viewTitle(v), h('button', { class: 'ibtn', type: 'button', 'aria-label': t('About this list'), title: t('About this list'), onclick: () => showViewInfo(v) }, 'i')), h('span', { text: fmtNum(U.rows.length) + ' ' + tItems(U.rows.length) }));
+  $('#viewhead').append(h('span', { class: 'vtitle' }, viewTitle(v), h('button', { class: 'ibtn', type: 'button', 'aria-label': t('About this list'), title: t('About this list'), onclick: () => showViewInfo(v) }, infoIcon())), h('span', { text: fmtNum(U.rows.length) + ' ' + tItems(U.rows.length) }));
   if (!S.loaded) { list.append(waitBox(t('Loading data…'))); return; }
   if (v.kind === 'urc' && !S.prefs.urc.length) { list.append(h('div', { class: 'empty' }, h('b', { text: 'Select incoming vendor' }), h('p', { text: 'Choose a vendor in the list above.' }))); return; }
   if (!U.rows.length) { list.append(h('div', { class: 'empty' }, h('b', { text: 'Nothing here' }), h('p', { text: 'No items match this view right now.' }))); return; }
@@ -675,6 +675,8 @@ export function showUsers() {
   ov.textContent = ''; ov.append(sheet); ov.hidden = false; document.body.style.overflow = 'hidden'; ov.onclick = e => { if (e.target === ov) close(); };
   draw(); presence('ping').then(draw);
 }
+// same line-icon style as the tab icons (24 box, 2px round stroke)
+const infoIcon = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/>'; return s; };
 // "i" button next to the list title: what this list shows (filter conditions copied from the AppSheet slice) and how it is sorted
 function viewInfo(v) {
   const es = getLang() === 'es', T = (en, s) => es ? s : en, C = context();
