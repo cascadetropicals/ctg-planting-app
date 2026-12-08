@@ -1,7 +1,12 @@
 // Dates are ISO strings 'YYYY-MM-DD' everywhere inside the app (compare as strings).
 const pad = n => String(n).padStart(2, '0');
 export const isoDate = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-export const todayISO = () => isoDate(new Date());
+// Every record, "today" and week number uses Pacific time (America/Los_Angeles), whatever the device clock or time zone says.
+const PT_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+export const ptParts = (ms = Date.now()) => { const o = {}; for (const p of PT_FMT.formatToParts(new Date(ms))) o[p.type] = p.value; return o; };
+export const ptDay = ms => { const p = ptParts(ms); return p.year + '-' + p.month + '-' + p.day; };
+export const ptHM = ms => { const p = ptParts(ms); return Number(p.hour) + ':' + p.minute; };
+export const todayISO = () => ptDay();
 export function addDays(iso, n) {
   const [y, m, d] = iso.split('-').map(Number);
   return isoDate(new Date(y, m - 1, d + n));
@@ -32,14 +37,8 @@ export function fmtNum(v) {
   const dec = Math.abs(n % 1) > 1e-9 ? 2 : 0;
   return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: dec });
 }
-export const nowStamp = () => {
-  const d = new Date();
-  return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
-};
-export const nowISO = () => {
-  const d = new Date();
-  return isoDate(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
-};
+export const nowStamp = () => { const p = ptParts(); return p.year + p.month + p.day + p.hour + p.minute + p.second; };
+export const nowISO = () => { const p = ptParts(); return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute + ':' + p.second; };
 export const norm = s => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim();
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

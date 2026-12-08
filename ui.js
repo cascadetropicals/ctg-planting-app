@@ -3,7 +3,7 @@ import * as api from './api.js';
 import { S, subscribe, context, setFields, flagRow, addRecord, ident, chipOn, toggleChip, setPref, plantOptions, logout, refreshNow, setTablet, presence, myDup } from './store.js';
 import { VIEWS, BAR, MORE, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentTs } from './views.js';
 import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
-import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays } from './format.js';
+import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays, ptDay, ptHM } from './format.js';
 import { CONFIG } from './config.js';
 import { t, getLang, setLang, tItems, tSignedIn, tGoogle, tTablet, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
 
@@ -271,8 +271,8 @@ function choose(title, hint, opts) {
 const EK = 'ctg_empieza';
 const empGet = () => { try { return JSON.parse(localStorage.getItem(EK) || '{}'); } catch (e) { return {}; } };
 const empLast = kind => { const t = (empGet()[(S.user && S.user.name || '') + '|' + kind]) || 0; return t; };
-const sameDay = t => t && new Date(t).toDateString() === new Date().toDateString();
-const hhmm = t => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const sameDay = t => t && ptDay(t) === todayISO();
+const hhmm = t => ptHM(t); // Pacific time
 const empStatus = kind => { const last = empLast(kind); return sameDay(last) ? '✓ ' + hhmm(last) : t('not yet today'); };
 const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
 function toast(msg) {
@@ -480,7 +480,7 @@ function labelSent(v, r) { const x = S.sent[sentKey(v.table, r, 'l')]; return !x
 function labelRun(r, v) {
   const ls = labelSent(v, r);
   if (ls && !r._relabel) {
-    const day = new Date(ls.t).toDateString() === new Date().toDateString() ? '' : new Date(ls.t).toLocaleDateString() + ' ';
+    const day = ptDay(ls.t) === todayISO() ? '' : fmtDate(ptDay(ls.t)) + ' ';
     return choose(t('Labels already sent'), tLabelAgain(day + hhmm(ls.t), ls.by), [{ label: t('Yes, print again'), run: () => { r._relabel = true; try { labelRun(r, v); } finally { delete r._relabel; } } }, { label: 'No, cancel', run: () => {} }]);
   }
   const plug = plugForm(r, v);
@@ -640,7 +640,7 @@ function renderPill() {
   p.title = S.lastErr || '';
 }
 // ---------- current users / duplicate login ----------
-const hmPT = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const hmPT = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
 export function askDuplicate(others, mine, signOut) {
   const who = others.map(u => u.name + ' (' + t('since') + ' ' + hmPT(u.since) + ')').join(', ');
   choose(t('This account is already logged in'), (mine.email ? mine.email + ' – ' : '') + t('already logged in on another device today') + ': ' + who + '. ' + t('Continue anyway?'),
@@ -686,7 +686,7 @@ export async function showDevices() {
     body.textContent = '';
     if (!r || r.error) { body.append(h('p', { class: 'hint', text: r && r.error && r.error !== 'net' ? r.error : t('The report needs a connection.') }), h('div', { class: 'ahead' }, h('button', { class: 'btn', type: 'button', onclick: load }, t('Rescan')))); return; }
     body.append(h('div', { class: 'ahead' }, h('small', { text: t('Last 14 days. Each app open or sign-in is one session. Times are Pacific.') }), h('button', { class: 'btn', type: 'button', onclick: load }, '↻ ' + t('Rescan'))));
-    const ymd = ts => String(ts).slice(0, 10), yday = new Date(new Date(r.today + 'T12:00:00').getTime() - 864e5).toISOString().slice(0, 10);
+    const ymd = ts => String(ts).slice(0, 10), yday = addDays(r.today, -1);
     const dayLbl = ts => { const d = ymd(ts); if (d === r.today) return t('Today'); if (d === yday) return t('Yesterday'); const m = /^(\d+)-(\d+)-(\d+)$/.exec(d); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(getLang() === 'en' ? 'en-US' : 'es', { weekday: 'short', month: 'short', day: 'numeric' }) : ''; };
     const full = ts => ts ? dayLbl(ts) + (ymd(ts) === r.today || ymd(ts) === yday ? ' ' : ' · ') + hm(ts) : '—';
     const flagged = r.devices.filter(d => d.flag);
