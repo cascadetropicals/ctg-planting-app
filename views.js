@@ -25,8 +25,8 @@ const audit = (r, C) => r['Plant Date'] < addDays(C.today, -15) && r['Plant Date
 
 const SLICES = {
   planIncoming: (r, C) => blank(r['Reason why not planted']) && recentTs(r, C) && ((r['Incoming Week'] === C.week && (C.confirmed.has(lc(r.Vendor)) || r['Planted on App'])) || r['Incoming Week'] === C.prevWeek),
-  incAudit: (r, C) => r['Incoming Week'] === C.week - 1 && !r['Planted on App'] && blank(r['Reason why not planted']),
-  urcPrio: (r, C) => r['Incoming Week'] === C.week && blank(r['Reason why not planted']) && C.urcVendors.map(lc).includes(lc(r.Vendor)),
+  incAudit: (r, C) => r['Incoming Week'] === C.prevWeek && !r['Planted on App'] && blank(r['Reason why not planted']) && recentTs(r, C), // prevWeek (not week-1) so the first week of a year still looks at the last week of the old year; recentTs hides rows of the same week number from a year ago
+  urcPrio: (r, C) => r['Incoming Week'] === C.week && blank(r['Reason why not planted']) && recentTs(r, C) && C.urcVendors.map(lc).includes(lc(r.Vendor)),
   flagPlugs: r => r['From Contain'] === 'Cutting' && Number(r['Inputs on Order']) <= Number(r.Goal),
   flagUrc: r => r['From Contain'] === 'URC' && Number(r['Inputs on Order']) < 0.85 * Number(r.Goal),
   planPlugs: (r, C) => ok15(r, C) && blank(r['Reason why not flagged']),

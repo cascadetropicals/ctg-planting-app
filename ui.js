@@ -177,7 +177,7 @@ function viewTitle(v) {
   const wkT = (S.L.weeks || {});
   if (v.id === 'incVendors') return v.name + ' | ' + (wkT['Incoming URC/TC'] || 'wk ' + usWeek(todayISO())); // DD tab week text
   if (v.id === 'urcPrio') return v.name + ' | wk ' + usWeek(todayISO());
-  if (v.id === 'incAudit') return 'Incoming Audit last week | wk ' + (usWeek(todayISO()) - 1);
+  if (v.id === 'incAudit') return 'Incoming Audit last week | wk ' + usWeek(lastWeekISO());
   if (v.id === 'finAudit' || v.id === 'plugsAudit') return (v.id === 'finAudit' ? 'Finished audit' : 'Plug audit') + ' | wk ' + usWeek(addDays(todayISO(), -45)) + '-' + usWeek(addDays(todayISO(), -15));
   if (v.id === 'flagUrc') return v.name + (wkT['Flagging Plugs'] ? ' | ' + wkT['Flagging Plugs'] : ''); // AppSheet takes DD row 4 (Flagging Plugs)
   const hd = HEAD[v.id]; if (!hd) return v.name;
@@ -690,12 +690,12 @@ function viewInfo(v) {
   const noReasonF = T('"Reason why not flagged" is empty.', '"Reason why not flagged" está vacío.');
   switch (v.id) {
     case 'incVendors': R.push(T('Every incoming vendor. Tap a vendor to mark it confirmed (or not).', 'Todos los proveedores de entrada. Toca un proveedor para marcarlo como confirmado (o no).')); sort = T('Vendor name (A-Z).', 'Nombre del proveedor (A-Z).'); break;
-    case 'urcPrio': R.push(T('Incoming Week = ' + wk + '.', 'Incoming Week = ' + wk + '.'), noReasonP, T('Vendor = ' + (C.urcVendors[0] || '(none chosen yet)') + '.', 'Vendor = ' + (C.urcVendors[0] || '(ninguno elegido todavía)') + '.'));
+    case 'urcPrio': R.push(T('Incoming Week = ' + wk + '.', 'Incoming Week = ' + wk + '.'), noReasonP, T('Timestamp is within the last 6 months.', 'El Timestamp es de los últimos 6 meses.'), T('Vendor = ' + (C.urcVendors[0] || '(none chosen yet)') + '.', 'Vendor = ' + (C.urcVendors[0] || '(ninguno elegido todavía)') + '.'));
       sort = T('URC Priority (1 first, no priority last), then not planted first, then Genus.', 'URC Priority (1 primero, sin prioridad al final), luego lo no plantado, luego Genus.'); break;
     case 'planIncoming': R.push(noReasonP, T('Timestamp is within the last 6 months.', 'El Timestamp es de los últimos 6 meses.'),
       T('Either: Incoming Week = ' + wk + ' AND the vendor is confirmed (or the row is already planted).', 'O bien: Incoming Week = ' + wk + ' Y el proveedor está confirmado (o la fila ya está plantada).'),
       T('Or: Incoming Week = ' + pw + ' (last week).', 'O bien: Incoming Week = ' + pw + ' (semana pasada).')); break;
-    case 'incAudit': R.push(T('Incoming Week = ' + (wk - 1) + ' (last week).', 'Incoming Week = ' + (wk - 1) + ' (semana pasada).'), T('Not planted on the app.', 'No plantado en la app.'), noReasonP); break;
+    case 'incAudit': R.push(T('Incoming Week = ' + pw + ' (last week).', 'Incoming Week = ' + pw + ' (semana pasada).'), T('Not planted on the app.', 'No plantado en la app.'), noReasonP, T('Timestamp is within the last 6 months.', 'El Timestamp es de los últimos 6 meses.')); break;
     case 'flagPlugs': R.push(T('From Contain = Cutting.', 'From Contain = Cutting.'), T('Inputs on Order is not more than Goal.', 'Inputs on Order no es mayor que Goal.')); sort = notTr; break;
     case 'flagUrc': R.push(T('From Contain = URC.', 'From Contain = URC.'), T('Inputs on Order is less than 85% of Goal.', 'Inputs on Order es menos del 85% de Goal.')); sort = notTr; break;
     case 'flagFinished': R.push(T('All finished-flagging rows (no filter).', 'Todas las filas de marcar terminadas (sin filtro).')); sort = notTr; break;

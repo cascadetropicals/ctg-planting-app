@@ -18,9 +18,12 @@ async function enter(fresh) {
   $('#login').hidden = true; $('#app').hidden = false;
   if (!mounted) { mount(); mounted = true; }
   refreshUI();
+  // The data, the "who else is logged in" check and the session log are independent: ask for all of them at the same time.
+  const pres = presence(fresh ? 'login' : 'ping').catch(e => { if (e.auth) throw e; return null; });
   try { await loadAll(); } catch (e) { if (e.auth) return showLogin(); }
   refreshUI(); start(); sessionStart(fresh ? 'login' : 'open');
-  const p = await presence(fresh ? 'login' : 'ping'); // who else is logged in with this account today?
+  let p; try { p = await pres; } catch (e) { return showLogin(); }
+  p = p || S.pres;
   const mine = (p.users || []).find(u => u.me);
   if (fresh && mine && mine.dup) askDuplicate((p.users || []).filter(u => !u.me && (mine.with || []).includes(u.dev)), mine, logout);
 }
