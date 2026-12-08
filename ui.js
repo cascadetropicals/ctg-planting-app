@@ -121,10 +121,12 @@ function renderChips() {
     for (const n of CHIPS[v.chips]) el.append(h('button', { class: 'chip', type: 'button', 'aria-pressed': chipOn(v.chips, n), onclick: () => { toggleChip(v.chips, n); U.limit = 60; renderList(); renderChips(); } }, n));
   } else if (v.vendorPicker) {
     const names = [...new Set((S.tables.vendors || []).map(x => x['Vendor Name']))].sort();
-    for (const n of names) {
-      const on = S.prefs.urc.includes(n);
-      el.append(h('button', { class: 'chip', type: 'button', 'aria-pressed': on, onclick: () => { setPref('urc', on ? S.prefs.urc.filter(x => x !== n) : [...S.prefs.urc, n]); renderAll(); } }, n));
-    }
+    // like AppSheet: one dropdown, one vendor at a time
+    const cur = S.prefs.urc[0] || '';
+    const sel = h('select', { class: 'vsel', 'aria-label': t('Select incoming vendor'), onchange: e => { setPref('urc', e.target.value ? [e.target.value] : []); renderAll(); } },
+      h('option', { value: '', text: t('Select incoming vendor') }), ...names.map(n => h('option', { value: n, text: n })));
+    sel.value = names.includes(cur) ? cur : '';
+    el.append(sel);
   }
   el.hidden = !el.childElementCount;
 }
@@ -186,7 +188,7 @@ function renderList() {
   $('#searchbar').hidden = v.kind === 'vendors';
   $('#viewhead').append(h('span', { text: viewTitle(v) }), h('span', { text: fmtNum(U.rows.length) + ' ' + tItems(U.rows.length) }));
   if (!S.loaded) { list.append(waitBox(t('Loading data…'))); return; }
-  if (v.kind === 'urc' && !S.prefs.urc.length) { list.append(h('div', { class: 'empty' }, h('b', { text: 'Select incoming vendor' }), h('p', { text: 'Tap one or more vendors above.' }))); return; }
+  if (v.kind === 'urc' && !S.prefs.urc.length) { list.append(h('div', { class: 'empty' }, h('b', { text: 'Select incoming vendor' }), h('p', { text: 'Choose a vendor in the list above.' }))); return; }
   if (!U.rows.length) { list.append(h('div', { class: 'empty' }, h('b', { text: 'Nothing here' }), h('p', { text: 'No items match this view right now.' }))); return; }
   appendRows(v);
 }

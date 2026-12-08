@@ -11,7 +11,7 @@ const ES = {
   'Search': 'Buscar', 'Refresh': 'Actualizar', 'Clear': 'Borrar', 'Back': 'Atrás', 'Close': 'Cerrar', 'User menu': 'Menú de usuario', 'Views': 'Vistas',
   'Loading…': 'Cargando…', 'Loading data…': 'Cargando datos…', 'Sending…': 'Enviando…', 'Nothing here': 'No hay nada aquí', 'No items match this view right now.': 'Ahora no hay elementos en esta vista.',
   'Select an item': 'Selecciona un elemento', 'Details and actions appear here.': 'Aquí aparecen los detalles y las acciones.',
-  'Select incoming vendor': 'Selecciona el proveedor', 'Tap one or more vendors above.': 'Toca uno o más proveedores arriba.',
+  'Select incoming vendor': 'Selecciona el proveedor', 'Choose a vendor in the list above.': 'Elige un proveedor en la lista de arriba.',
   'Details': 'Detalles', 'More actions': 'Más acciones', 'More fields': 'Más campos', 'Watch video': 'Ver video',
   'Add a finished planting record': 'Agregar un registro de plantado de terminadas', 'New finished planting': 'Nuevo plantado de terminadas',
   'Record plants you planted that are not on the list.': 'Registra plantas que plantaste y que no están en la lista.', 'Add record': 'Agregar registro',
