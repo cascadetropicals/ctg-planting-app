@@ -64,6 +64,7 @@ function buildLookups(raw) {
     if (d.d && d.k != null && d.k !== '' && !L.price.has(norm(d.d))) { const pr = parseFloat(String(d.k).replace(/[^0-9.\-]/g, '')); if (!isNaN(pr)) L.price.set(norm(d.d), pr); }
     if (d.p && d.u && !L.prio.has(norm(d.p))) L.prio.set(norm(d.p), d.u); // AppSheet: ANY non-blank URC Priority of the plant (not just the first row)
   }
+  for (const [p, u] of Object.entries(raw.prio || {})) if (u !== '') L.prio.set(norm(p), u); // URC priority straight from the CG DATABASE plant list (wins over the Forms DD copy)
   for (const g of raw.grow || []) L.grow.set(norm(g.p), { winter: Number(g.w) || 0, summer: Number(g.s) || 0 });
   for (const g of raw.growFin || []) L.growFin.set(norm(g.p), { winter: Number(g.w) || 0, summer: Number(g.s) || 0 });
   L.ddSize = raw.ddSize || {}; L.ddPlant = raw.ddPlant || {}; L.stock = raw.stock || {};
