@@ -69,6 +69,10 @@ const TAB_UI = {
   addLabels: ['Labels', '<path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.4"/>'],
   flagPlugs: ['Flagging Plugs', '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>'],
   flagFinished: ['Flagging Finished', '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>'],
+  incAudit: ['Incoming Audit', '<path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="2"/>'],
+  plugsAudit: ['Plugs Audit', '<path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="2"/>'],
+  finAudit: ['Finished Audit', '<path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="2"/>'],
+  flagUrc: ['Flagging URC Plugs', '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>'],
   finAddition: ['Addition', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>']
 };
 const MORE_IDS = () => MORE.flatMap(g => g.ids).filter(id => viewById(id));
@@ -83,12 +87,13 @@ function tabBtn(id, name, label, svg, count, selected, on, over) {
 function renderTabs() {
   closeMore();
   const nav = $('#tabs'); nav.textContent = '';
-  const cur = tabOf(U.view);
-  BAR.map(viewById).filter(Boolean).forEach(v => {
+  const cur = wide() ? U.view : tabOf(U.view);
+  // Desktop / wide screens: every tab sits in the bottom bar, no "More". Phones keep the More pop-up.
+  (wide() ? [...BAR, ...MORE_IDS()] : BAR).map(viewById).filter(Boolean).forEach(v => {
     const ui = TAB_UI[v.id] || [v.name, '<circle cx="12" cy="12" r="8"/>'];
     nav.append(tabBtn(v.id, v.name, ui[0], ui[1], U.counts[v.id], v.id === cur, () => go(v.id)));
   });
-  const mids = MORE_IDS();
+  const mids = wide() ? [] : MORE_IDS();
   if (mids.length) { const total = mids.reduce((a, id) => a + (U.counts[id] || 0), 0);
     nav.append(tabBtn('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', total || null, cur === 'more', toggleMore, mids.reduce((a, id) => a + ((U.over || {})[id] || 0), 0)));
   }
@@ -773,7 +778,7 @@ export function openMenu() {
   if (S.lastErr) m.append(h('div', { class: 'errl', text: S.lastErr }));
   m.append(h('button', { type: 'button', onclick: () => { m.hidden = true; applyLang(getLang() === 'es' ? 'en' : 'es'); } }, t('Language') + ': ' + (getLang() === 'es' ? 'Español → English' : 'English → Español')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; cycleTheme(); } }, t('Theme') + ': ' + t(THEME_NAMES[getTheme()])),
-    h('button', { type: 'button', onclick: () => { m.hidden = true; showUsers(); } }, t('Current users')),
+    h('button', { type: 'button', onclick: () => { m.hidden = true; showUsers(); } }, t('Current users'), myDup() ? h('span', { class: 'mdot', 'aria-hidden': 'true' }) : null), // same red dot as on the account circle
     h('button', { type: 'button', onclick: () => { m.hidden = true; showFeedback(false); } }, t('Give feedback')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showDevices(); } }, t('Devices and names')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showAudit(); } }, t('Audit double submissions')),
@@ -796,6 +801,7 @@ export function mount() {
   $('#pill').addEventListener('click', () => refreshNow());
   $('#userBtn').addEventListener('click', e => { e.stopPropagation(); openMenu(); });
   addEventListener('resize', () => { if (wide()) $('#app').classList.remove('phone-detail'); });
+  try { matchMedia('(min-width:900px)').addEventListener('change', () => renderTabs()); } catch (e) { /* old browsers */ }
   subscribe(what => {
     if (what === 'status') return renderPill();
     cancelAnimationFrame(rafR); rafR = requestAnimationFrame(() => {

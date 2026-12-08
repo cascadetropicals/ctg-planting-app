@@ -115,9 +115,9 @@ const ALL_VIEWS = [
 // Only the planting tabs are shown (decision 6 Nov). To bring other tabs back, add their ids here.
 // view-level buttons (like AppSheet's Add buttons): start = Empieza chooser, add = additions
 export const VBAR = { planIncoming: { start: ['plug', 'fin'], add: ['plug', 'fin'], slip: true }, planPlugs: { start: ['plug'], add: ['plug'] }, planFinished: { start: ['fin'], add: ['fin'] }, plant2in: { start: ['fin'], add: ['fin'] } };
-export const ENABLED = ['planIncoming', 'planPlugs', 'planFinished', 'plant2in', 'addLabels', 'flagPlugs', 'flagFinished', 'incVendors', 'urcPrio'];
+export const ENABLED = ['planIncoming', 'planPlugs', 'planFinished', 'plant2in', 'addLabels', 'flagPlugs', 'flagFinished', 'incVendors', 'urcPrio', 'incAudit', 'finAddition', 'finAudit', 'flagUrc', 'plugsAudit'];
 // Bottom bar: 4 views + "More" (Finished and 2in are separate tabs again, like AppSheet); the other views live in the More sheet (grouped by job).
 export const BAR = ['planIncoming', 'planPlugs', 'planFinished', 'plant2in'];
-export const MORE = [{ title: 'Labels', ids: ['addLabels'] }, { title: 'Flagging', ids: ['flagPlugs', 'flagFinished'] }, { title: 'Incoming', ids: ['incVendors', 'urcPrio'] }];
+export const MORE = [{ title: 'Labels', ids: ['addLabels'] }, { title: 'Flagging', ids: ['flagPlugs', 'flagFinished', 'flagUrc'] }, { title: 'Incoming', ids: ['incVendors', 'urcPrio'] }, { title: 'Audit', ids: ['incAudit', 'plugsAudit', 'finAudit'] }, { title: 'Addition', ids: ['finAddition'] }];
 export const VIEWS = ALL_VIEWS.filter(v => ENABLED.includes(v.id));
 export const viewById = id => VIEWS.find(v => v.id === id);
