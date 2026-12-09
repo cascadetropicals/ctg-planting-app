@@ -1,7 +1,7 @@
 // Rendering: tabs, list (windowed), detail pane, form sheet, menu.
 import * as api from './api.js';
 import { S, subscribe, context, setFields, flagRow, addRecord, ident, chipOn, toggleChip, setPref, plantOptions, logout, refreshNow, setTablet, presence, myDup } from './store.js';
-import { VIEWS, BAR, MORE, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentTs } from './views.js';
+import { VIEWS, BAR, MORE, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentTs, labelsOver } from './views.js';
 import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
 import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays, ptDay, ptHM } from './format.js';
 import { CONFIG } from './config.js';
@@ -55,6 +55,7 @@ function computeCounts() {
       if (!UNPLANTED_COUNT.has(v.id) || !r['Planted on App']) n++;
     } c[v.id] = n; }
   }
+  { let n = 0; for (const r of S.tables.finPlant || []) if (labelsOver(r, C)) n++; if (n) over.addLabels = n; }
   U.counts = c; U.over = over;
 }
 
@@ -95,7 +96,7 @@ function renderTabs() {
   });
   const mids = wide() ? [] : MORE_IDS();
   if (mids.length) { const total = mids.reduce((a, id) => a + (U.counts[id] || 0), 0);
-    nav.append(tabBtn('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', null, cur === 'more', toggleMore, mids.reduce((a, id) => a + ((U.over || {})[id] || 0), 0)));
+    nav.append(tabBtn('more', t('More'), t('More'), '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', null, cur === 'more', toggleMore));
   }
 }
 // "More": the other views pop up in a vertical stack right above the More tab, same look as the bottom tabs
@@ -123,7 +124,8 @@ function go(id) {
 function renderChips() {
   const el = $('#chips'), v = view(); el.textContent = '';
   if (v.chips) {
-    for (const n of CHIPS[v.chips]) el.append(h('button', { class: 'chip', type: 'button', 'aria-pressed': chipOn(v.chips, n), onclick: () => { toggleChip(v.chips, n); U.limit = 60; renderList(); renderChips(); } }, n));
+    for (const n of CHIPS[v.chips]) { const ov = (v.id === 'addLabels' && n === '25+ days') ? (U.over || {}).addLabels : 0;
+      el.append(h('button', { class: 'chip', type: 'button', 'aria-pressed': chipOn(v.chips, n), onclick: () => { toggleChip(v.chips, n); U.limit = 60; renderList(); renderChips(); } }, n, ov ? h('span', { class: 'cn over', text: fmtNum(ov), title: t('Planted 25+ days ago, label not added yet') }) : null)); }
   } else if (v.vendorPicker) {
     const names = [...new Set((S.tables.vendors || []).map(x => x['Vendor Name']))].sort();
     // like AppSheet: one dropdown, one vendor at a time

@@ -16,8 +16,12 @@ const cmpBool = (a, b) => (a ? 1 : 0) - (b ? 1 : 0);
 export const CHIPS = {
   finished: ['4in', '6in', '8in/10in', 'HB 4in', 'HB 6in', 'cortes'],
   twoIn: ['assorted', 'cortes'],
-  labels: ['print label', 'label con foto', '2in', '4in', 'H1', 'H2-1', 'H2-2', 'H2-3', 'H3-1', 'H3-2', 'H3-3', 'H4', 'Cont 1', 'Cont 2', 'piso']
+  labels: ['25+ days', 'print label', 'label con foto', '2in', '4in', 'H1', 'H2-1', 'H2-2', 'H2-3', 'H3-1', 'H3-2', 'H3-3', 'H4', 'Cont 1', 'Cont 2', 'piso']
 };
+
+// plants planted 25+ days ago whose label is not added yet (red number on the Add Labels tab and the 25+ days chip)
+export const labelsOver = (r, C) => !!r['Planted on App'] && !r['Label added'] && !!r['Actual Plant Date'] && r['Actual Plant Date'] <= addDays(C.today, -25)
+  && !(r.Genus === 'Primera' && r.Variety === 'Plantation') && !/hb/i.test(r.Variety || '');
 
 // C = context {today, week, confirmed:Set(vendor), on(group,name)->bool, urcVendors:[...] }
 const ok15 = (r, C) => r['Plant Date'] >= addDays(C.today, -15);
@@ -43,9 +47,11 @@ const SLICES = {
     && (!C.on('twoIn', 'cortes') || r['From Contain'] === 'Cutting'),
   finAudit: (r, C) => audit(r, C) && blank(r['Reason why not flagged']),
   labels: (r, C) => {
-    if (!r['Planted on App'] || !(r['Actual Plant Date'] >= addDays(C.today, -28))) return false;
-    const q = r._labelQty, L = r.Location || '';
+    if (!r['Planted on App']) return false;
     const on = n => C.on('labels', n);
+    // chip "25+ days": planted 25 or more days ago and Label added not ticked (no 28-day limit)
+    if (on('25+ days') ? !labelsOver(r, C) : !(r['Actual Plant Date'] >= addDays(C.today, -28))) return false;
+    const q = r._labelQty, L = r.Location || '';
     if (on('print label') && !(q < 1)) return false;
     if (on('label con foto') && !(q > 0)) return false;
     if (on('2in') && r.Size !== '2in') return false;
