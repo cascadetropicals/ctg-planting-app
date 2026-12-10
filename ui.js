@@ -843,6 +843,7 @@ export function openMenu() {
     h('button', { type: 'button', onclick: () => { m.hidden = true; showFeedback(false); } }, t('Give feedback')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showDevices(); } }, t('Devices and names')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showAudit(); } }, t('Audit double submissions')),
+    h('a', { class: 'menulink', href: 'https://cascadetropicals.github.io/ctg-dash-app/' }, t('Open CTG Dash')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; refreshNow(); } }, 'Refresh now'),
     h('button', { type: 'button', onclick: () => { m.hidden = true; logout(); } }, 'Switch user'));
   m.hidden = false;

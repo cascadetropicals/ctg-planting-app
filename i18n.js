@@ -50,7 +50,7 @@ const ES = {
   'Quality issue photo': 'Foto de problema de calidad', '📷 Quality issue photo': '📷 Foto de problema de calidad', 'Save photos': 'Guardar fotos', 'Photo': 'Foto', 'Add another photo': 'Agregar otra foto',
   'What is wrong? (optional)': '¿Qué pasa? (opcional)', 'Note': 'Nota', 'Vendor order #': 'Pedido del proveedor #', 'Order number (optional)': 'Número de pedido (opcional)', '✓ Quality photos saved': '✓ Fotos de calidad guardadas', 'Photos already sent': 'Fotos ya enviadas',
   // audit
-  'Give feedback': 'Dar opinión', 'Quick question': 'Una pregunta rápida', 'Not now': 'Ahora no', 'Next': 'Siguiente', 'Skip': 'Omitir', 'Send': 'Enviar', 'Add a note': 'Agregar una nota', 'Question': 'Pregunta', 'of': 'de',
+  'Give feedback': 'Dar opinión', 'Open CTG Dash': 'Abrir CTG Dash', 'Quick question': 'Una pregunta rápida', 'Not now': 'Ahora no', 'Next': 'Siguiente', 'Skip': 'Omitir', 'Send': 'Enviar', 'Add a note': 'Agregar una nota', 'Question': 'Pregunta', 'of': 'de',
   'Thank you. This helps us improve the app.': 'Gracias. Esto nos ayuda a mejorar la app.', 'Could not send. Try again.': 'No se pudo enviar. Inténtalo de nuevo.', 'Could not load. Try again.': 'No se pudo cargar. Inténtalo de nuevo.',
   'Is this you?': '¿Eres tú?', 'Signed in as': 'Sesión iniciada como', 'Yes, I am': 'Sí, soy', 'No, switch user': 'No, cambiar de usuario', 'New day: please sign in again.': 'Nuevo día: inicia sesión otra vez.',
   'Devices and names': 'Dispositivos y nombres', 'Last 14 days. Each app open or sign-in is one session. Times are Pacific.': 'Últimos 14 días. Cada apertura de la app o inicio de sesión es una sesión. Horas del Pacífico.', 'More than one name today': 'Más de un nombre hoy',
