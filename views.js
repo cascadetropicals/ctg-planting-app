@@ -27,10 +27,13 @@ export const labelsOver = (r, C) => !!r['Planted on App'] && !r['Label added'] &
 const ok15 = (r, C) => r['Plant Date'] >= addDays(C.today, -15);
 const audit = (r, C) => r['Plant Date'] < addDays(C.today, -15) && r['Plant Date'] > addDays(C.today, -45); // AppSheet: Plant Date < today-15 and > today-45 (both strict)
 
+// plan lines with Goal exactly 0 (qty of flats 0 in Incoming Plan 2) have nothing to plant: hidden on the Incoming lists (G 2026-12-10). A blank Goal stays visible.
+const goalZero = r => String(r.Goal == null ? '' : r.Goal).trim() !== '' && Number(r.Goal) === 0;
+
 const SLICES = {
-  planIncoming: (r, C) => blank(r['Reason why not planted']) && recentTs(r, C) && ((r['Incoming Week'] === C.week && (C.confirmed.has(lc(r.Vendor)) || r['Planted on App'])) || r['Incoming Week'] === C.prevWeek),
-  incAudit: (r, C) => r['Incoming Week'] === C.prevWeek && !r['Planted on App'] && blank(r['Reason why not planted']) && recentTs(r, C), // prevWeek (not week-1) so the first week of a year still looks at the last week of the old year; recentTs hides rows of the same week number from a year ago
-  urcPrio: (r, C) => r['Incoming Week'] === C.week && blank(r['Reason why not planted']) && recentTs(r, C) && C.urcVendors.map(lc).includes(lc(r.Vendor)),
+  planIncoming: (r, C) => blank(r['Reason why not planted']) && !goalZero(r) && recentTs(r, C) && ((r['Incoming Week'] === C.week && (C.confirmed.has(lc(r.Vendor)) || r['Planted on App'])) || r['Incoming Week'] === C.prevWeek),
+  incAudit: (r, C) => r['Incoming Week'] === C.prevWeek && !r['Planted on App'] && blank(r['Reason why not planted']) && !goalZero(r) && recentTs(r, C), // prevWeek (not week-1) so the first week of a year still looks at the last week of the old year; recentTs hides rows of the same week number from a year ago
+  urcPrio: (r, C) => r['Incoming Week'] === C.week && blank(r['Reason why not planted']) && !goalZero(r) && recentTs(r, C) && C.urcVendors.map(lc).includes(lc(r.Vendor)),
   flagPlugs: r => r['From Contain'] === 'Cutting' && Number(r['Inputs on Order']) <= Number(r.Goal),
   flagUrc: r => r['From Contain'] === 'URC' && Number(r['Inputs on Order']) < 0.85 * Number(r.Goal),
   planPlugs: (r, C) => ok15(r, C) && blank(r['Reason why not flagged']),
@@ -120,7 +123,7 @@ const ALL_VIEWS = [
 ];
 // Only the planting tabs are shown (decision 6 Nov). To bring other tabs back, add their ids here.
 // view-level buttons (like AppSheet's Add buttons): start = Empieza chooser, add = additions
-export const VBAR = { planIncoming: { start: ['plug', 'fin'], add: ['plug', 'fin'], slip: true }, planPlugs: { start: ['plug'], add: ['plug'] }, planFinished: { start: ['fin'], add: ['fin'] }, plant2in: { start: ['fin'], add: ['fin'] } };
+export const VBAR = { planIncoming: { start: ['plug', 'fin'], add: ['plug', 'fin'] }, urcPrio: { slip: true }, incVendors: { slip: true }, planPlugs: { start: ['plug'], add: ['plug'] }, planFinished: { start: ['fin'], add: ['fin'] }, plant2in: { start: ['fin'], add: ['fin'] } };
 export const ENABLED = ['planIncoming', 'planPlugs', 'planFinished', 'plant2in', 'addLabels', 'flagPlugs', 'flagFinished', 'incVendors', 'urcPrio', 'incAudit', 'finAudit', 'flagUrc', 'plugsAudit'];
 // Bottom bar: 4 views + "More" (Finished and 2in are separate tabs again, like AppSheet); the other views live in the More sheet (grouped by job).
 export const BAR = ['planIncoming', 'planPlugs', 'planFinished', 'plant2in'];
