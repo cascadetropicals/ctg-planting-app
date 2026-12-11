@@ -251,6 +251,27 @@ function select(k) {
 }
 
 // ---------------- detail ----------------
+// Detail pane layout: plant name is the title, big numbers on top, then grouped facts (What to plant / When / Source / Other).
+const DLABEL = { Goal: 'Goal (plants)', 'Qty of flats': 'Flats', 'Plant Date': 'Plant date', 'Qty planted': 'Qty planted', 'Actual Plant Date': 'Actual plant date' };
+const DTILES = ['Goal', 'Qty of flats', 'Plant Date', 'Qty planted', 'Actual Plant Date'];
+const DWHAT = ['Size', 'HB', 'Assortment', 'Plug Type', 'QCell', 'Container', 'Plug Location', 'Location', 'Location planted'];
+const DWHEN = ['Incoming Week', 'Plant Date', 'Plant Week', 'Ready Week', 'Actual Plant Date'];
+const DSRC = ['Vendor', 'Forecast #', 'Timestamp'];
+function detailParts(r, v) {
+  const cols = v.cols.filter(c => c !== 'Genus' && c !== 'Variety');
+  const val = c => c === 'Container' ? [r['From Contain'], r.ToContain].filter(x => x !== '' && x != null).join(' → ') : show(c, r[c]);
+  if (cols.includes('From Contain') || cols.includes('ToContain')) { const i = Math.min(...['From Contain', 'ToContain'].map(c => cols.indexOf(c)).filter(i => i >= 0)); cols.splice(i, 0, 'Container'); }
+  const skip = new Set(['From Contain', 'ToContain']);
+  const tiles = []; const used = new Set();
+  for (const k of DTILES) if (tiles.length < 3 && cols.includes(k) && val(k) !== '') { tiles.push([k, val(k)]); if (k !== 'Plant Date' && k !== 'Actual Plant Date') used.add(k); }
+  const rest = cols.filter(c => !skip.has(c) && !used.has(c));
+  const pick = list => rest.filter(c => list.includes(c) && val(c) !== '').map(c => [c === 'Plant Date' ? 'Plant date' : c === 'Actual Plant Date' ? 'Actual plant date' : c, val(c)]);
+  const known = new Set([...DWHAT, ...DWHEN, ...DSRC]);
+  const other = rest.filter(c => !known.has(c) && val(c) !== '').map(c => [c, val(c)]);
+  const groups = [['What to plant', pick(DWHAT)], ['When', pick(DWHEN)], ['Source', pick(DSRC)], ['Other', other]].filter(g => g[1].length);
+  return { tiles, groups };
+}
+
 const selectedRow = () => U.sel == null ? null : (S.tables[view().table] || []).find(r => r._k === U.sel);
 function renderDetail() {
   const d = $('#detailpane'), v = view(); d.textContent = '';
@@ -260,15 +281,19 @@ function renderDetail() {
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back', onclick: () => { U.sel = null; $('#app').classList.remove('phone-detail'); renderList(); renderDetail(); } }, '←'),
     h('div', { class: 'ttl' + (r._exp ? ' exp' : '') }, ((r.Genus || '') + ' ' + (r.Variety || '')).trim(), h('small', { text: [r.Size, r.Vendor || r.Location].filter(Boolean).join(' · ') }))));
   const body = h('div', { class: 'dbody' });
+  const det = detailParts(r, v);
+  if (det.tiles.length) body.append(h('div', { class: 'tiles' }, det.tiles.map(([k, val]) => h('div', { class: 'tile' }, h('b', { text: /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val) ? val.replace(/\/\d{4}$/, '') : val }), h('small', { text: t(DLABEL[k] || k) })))));
     const MAIN = MAIN_ACTIONS;
   const keys = (v.actions || []).filter(k => ACTIONS[k] && ACTIONS[k].show(r) && k !== 'qualityPhoto');
   const main = keys.filter(k => MAIN.includes(k)), more = keys.filter(k => !MAIN.includes(k));
   if (main.length) body.append(h('div', { class: 'actions main' }, main.map(k => h('button', { class: 'btn primary big', type: 'button', onclick: () => ACTIONS[k].run(r, v) }, ACTIONS[k].label))));
   if (more.length) body.append(h('details', { class: 'more' }, h('summary', { text: 'More actions' }), h('div', { class: 'actions' }, more.map(k => h('button', { class: 'btn', type: 'button', onclick: () => ACTIONS[k].run(r, v) }, ACTIONS[k].label)))));
   if (v.video && r._video) body.append(h('div', { class: 'actions' }, h('a', { class: 'btn', href: r._video, target: '_blank', rel: 'noopener' }, 'Watch video')));
-  const sect = h('div', { class: 'sect', style: 'margin:0 12px 16px' }, h('h3', { text: 'Details' }));
-  for (const c of v.cols) { const val = show(c, r[c]); if (val !== '') sect.append(h('div', { class: 'kv' }, h('span', { text: c }), h('span', { text: val }))); }
-  body.append(sect);
+  for (const [title, rows] of det.groups) {
+    const sect = h('div', { class: 'sect', style: 'margin:0 12px 16px' }, h('h3', { text: t(title) }));
+    for (const [label, val] of rows) sect.append(h('div', { class: 'kv' }, h('span', { text: label }), h('span', { text: val })));
+    body.append(sect);
+  }
   if ((v.actions || []).includes('qualityPhoto')) body.append(h('div', { class: 'actions' }, h('button', { class: 'btn big', type: 'button', onclick: () => showQuality(r, v) }, t('📷 Quality issue photo'))));
   d.append(body);
 }
