@@ -5,7 +5,7 @@ import { VIEWS, BAR, MORE, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentT
 import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
 import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays, ptDay, ptHM } from './format.js';
 import { CONFIG } from './config.js';
-import { t, getLang, setLang, tItems, tSignedIn, tGoogle, tTablet, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
+import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tTablet, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 export function h(tag, attrs, ...kids) {
@@ -861,6 +861,7 @@ export function openMenu() {
   m.append(h('div', { class: 'info', text: tSignedIn(S.user ? S.user.name : '') }));
   if (S.user && S.user.email) m.append(h('div', { class: 'info', text: tGoogle(S.user.email) }));
   else if (((S.L.lists || {}).tabletEmail || []).length) m.append(h('button', { type: 'button', onclick: () => { m.hidden = true; askTablet(true); } }, tTablet(S.tablet)));
+  if (S.loadedAt) m.append(h('div', { class: 'info', text: tLoaded(new Date(S.loadedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) }));
   if (S.lastErr) m.append(h('div', { class: 'errl', text: S.lastErr }));
   m.append(h('button', { type: 'button', onclick: () => { m.hidden = true; applyLang(getLang() === 'es' ? 'en' : 'es'); } }, t('Language') + ': ' + (getLang() === 'es' ? 'Español → English' : 'English → Español')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; cycleTheme(); } }, t('Theme') + ': ' + t(THEME_NAMES[getTheme()])),

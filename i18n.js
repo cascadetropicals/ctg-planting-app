@@ -92,6 +92,7 @@ const ES = {
 export function t(s) { return lang === 'es' && typeof s === 'string' && ES[s] !== undefined ? ES[s] : s; }
 // helpers for composed texts
 export const tItems = n => lang === 'es' ? (n === 1 ? 'elemento' : 'elementos') : (n === 1 ? 'item' : 'items');
+export const tLoaded = tm => (lang === 'es' ? 'Datos cargados a las ' : 'Data loaded at ') + tm + (lang === 'es' ? ' · toca Actualizar ahora para ver cambios' : ' · tap Refresh now to see changes');
 export const tSignedIn = n => (lang === 'es' ? 'Sesión de ' : 'Signed in as ') + n;
 export const tGoogle = e => (lang === 'es' ? 'Cuenta de Google: ' : 'Google account: ') + e;
 export const tTablet = e => (lang === 'es' ? 'Cuenta de la tableta: ' : 'Tablet account: ') + (e || t('not set'));

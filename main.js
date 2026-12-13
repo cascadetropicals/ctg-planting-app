@@ -1,5 +1,5 @@
 import { CONFIG } from './config.js';
-import { S, login, loadAll, start, subscribe, setTablet, presence, logout, sessionStart, dayExpired } from './store.js';
+import { S, login, loadAll, loadStart, start, subscribe, setTablet, presence, logout, sessionStart, dayExpired } from './store.js';
 import { mount, refreshUI, translateStatic, applyLang, askDuplicate } from './ui.js';
 import { t } from './i18n.js';
 import { isDemo, call } from './api.js';
@@ -20,7 +20,7 @@ async function enter(fresh) {
   refreshUI();
   // The data, the "who else is logged in" check and the session log are independent: ask for all of them at the same time.
   const pres = presence(fresh ? 'login' : 'ping').catch(e => { if (e.auth) throw e; return null; });
-  try { await loadAll(); } catch (e) { if (e.auth) return showLogin(); }
+  try { await loadStart(); } catch (e) { if (e.auth) return showLogin(); }
   refreshUI(); start(); sessionStart(fresh ? 'login' : 'open');
   let p; try { p = await pres; } catch (e) { return showLogin(); }
   p = p || S.pres;

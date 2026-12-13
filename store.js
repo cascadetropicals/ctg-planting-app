@@ -102,10 +102,28 @@ function applyLocal(op, quiet) {
   if (op.type === 'flag') { r.Flagged = true; r['Flagged on App'] = true; }
   derive(op.table, r);
 }
+// Data is loaded from the server ONCE per Pacific day (first open of the day) and kept on the device (IndexedDB), so reopening the app is instant.
+// It reloads only when someone taps Refresh (or a save is refused because the row changed).
+const IDB = {
+  open() { return new Promise((ok, no) => { try { const r = indexedDB.open('ctg_planting', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); },
+  async get(k) { const db = await IDB.open(); return new Promise((ok, no) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
+  async set(k, v) { const db = await IDB.open(); return new Promise((ok, no) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); }); }
+};
 export async function loadAll() {
   const res = await api.call('load', {}, S.user && S.user.token);
   if (res.error) throw new Error(res.error);
-  ingest(res); emit('data'); syncEmpieza();
+  ingest(res); S.loadedAt = Date.now(); emit('data'); syncEmpieza();
+  if (!api.isDemo()) IDB.set('data', { day: pacificDay(), at: S.loadedAt, res }).catch(() => {});
+}
+// Opening the app: today's saved copy if there is one (no waiting), otherwise one load from the server.
+export async function loadStart() {
+  if (!api.isDemo()) {
+    try {
+      const c = await IDB.get('data');
+      if (c && c.day === pacificDay() && c.res && c.res.tables) { ingest(c.res); S.loadedAt = c.at; emit('data'); syncEmpieza(); return; }
+    } catch (e) { /* no saved copy: load from the server */ }
+  }
+  return loadAll();
 }
 // Empieza status follows the sheets: a deleted Empieza row clears the "✓ time" on this device too
 export async function syncEmpieza() {
@@ -228,7 +246,6 @@ async function poll() {
   if (document.hidden || flushing || S.queue.length) return;
   try {
     const r = await api.call('ping', {}, S.user.token);
-    if (r.seq != null && r.seq !== S.seq) await loadAll();
     warmIfOld(r);
     await presence('ping');
     if (S.status === 'offline') setStatus('saved');
@@ -237,7 +254,6 @@ async function poll() {
 export function start() {
   stop();
   pollT = setInterval(poll, CONFIG.POLL_SECONDS * 1000);
-  fullT = setInterval(() => { if (!document.hidden && !S.queue.length) loadAll().catch(() => {}); }, CONFIG.FULL_RELOAD_SECONDS * 1000);
   document.addEventListener('visibilitychange', onVis); addEventListener('online', onOnline); addEventListener('offline', () => setStatus('offline'));
   kick();
 }
