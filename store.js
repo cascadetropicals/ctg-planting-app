@@ -95,6 +95,17 @@ function ingest(res) {
 function overlayQueue() {
   for (const op of S.queue) if (op.type === 'set' || op.type === 'flag') applyLocal(op, true);
 }
+// Edits made on this device today are also remembered here, so a saved morning copy never shows an already-planted item as open again after a reload.
+const DONE_KEY = 'ctg_applied';
+function rememberApplied(op) {
+  if (op.type !== 'set' && op.type !== 'flag') return;
+  let d = LS.get(DONE_KEY); if (!d || d.day !== pacificDay()) d = { day: pacificDay(), ops: [] };
+  d.ops.push({ type: op.type, table: op.table, key: op.key, patch: op.patch }); LS.set(DONE_KEY, d);
+}
+function overlayApplied() {
+  const d = LS.get(DONE_KEY); if (!d || d.day !== pacificDay()) return;
+  for (const op of d.ops) applyLocal(op, true);
+}
 function applyLocal(op, quiet) {
   const rows = S.tables[op.table]; const r = rows && rows.find(x => x._k === op.key);
   if (!r) return;
@@ -103,7 +114,7 @@ function applyLocal(op, quiet) {
   derive(op.table, r);
 }
 // Data is loaded from the server ONCE per Pacific day (first open of the day) and kept on the device (IndexedDB), so reopening the app is instant.
-// It reloads only when someone taps Refresh (or a save is refused because the row changed).
+// It reloads when someone taps Refresh, a save is refused, or the server says ANOTHER device saved something (own saves never trigger a reload).
 const IDB = {
   open() { return new Promise((ok, no) => { try { const r = indexedDB.open('ctg_planting', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); },
   async get(k) { const db = await IDB.open(); return new Promise((ok, no) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
@@ -112,7 +123,7 @@ const IDB = {
 export async function loadAll() {
   const res = await api.call('load', {}, S.user && S.user.token);
   if (res.error) throw new Error(res.error);
-  ingest(res); S.loadedAt = Date.now(); emit('data'); syncEmpieza();
+  ingest(res); S.loadedAt = Date.now(); LS.set(DONE_KEY, null); emit('data'); syncEmpieza();
   if (!api.isDemo()) IDB.set('data', { day: pacificDay(), at: S.loadedAt, res }).catch(() => {});
 }
 // Opening the app: today's saved copy if there is one (no waiting), otherwise one load from the server.
@@ -120,7 +131,7 @@ export async function loadStart() {
   if (!api.isDemo()) {
     try {
       const c = await IDB.get('data');
-      if (c && c.day === pacificDay() && c.res && c.res.tables) { ingest(c.res); S.loadedAt = c.at; emit('data'); syncEmpieza(); return; }
+      if (c && c.day === pacificDay() && c.res && c.res.tables) { ingest(c.res); overlayApplied(); { const m = LS.get('ctg_seqmine'); if (m && m.day === pacificDay() && m.seq > S.seq) S.seq = m.seq; } S.loadedAt = c.at; emit('data'); syncEmpieza(); return; }
     } catch (e) { /* no saved copy: load from the server */ }
   }
   return loadAll();
@@ -194,9 +205,9 @@ function enqueue(op) {
   op.id = uid(); op.t = Date.now();
   if (op.type === 'set') { // coalesce per row
     const prev = S.queue.find(o => o.type === 'set' && o.table === op.table && o.key === op.key && !o.sending);
-    if (prev) { Object.assign(prev.patch, op.patch); saveQ(); applyLocal(op); emit('data'); kick(); return; }
+    if (prev) { Object.assign(prev.patch, op.patch); saveQ(); applyLocal(op); rememberApplied(op); emit('data'); kick(); return; }
   }
-  S.queue.push(op); saveQ(); applyLocal(op); emit('data'); setStatus('saving'); kick();
+  S.queue.push(op); saveQ(); applyLocal(op); rememberApplied(op); emit('data'); setStatus('saving'); kick();
 }
 export const setFields = (table, row, patch) => enqueue({ type: 'set', table, key: row._k, patch, ident: ident(table, row) });
 export const flagRow = (table, row) => enqueue({ type: 'flag', table, key: row._k, ident: ident(table, row) });
@@ -221,6 +232,8 @@ async function flush() {
     if (res.error) throw new Error(res.error);
     const bad = [];
     for (const r of res.results || []) if (!r.ok) bad.push(r);
+    // Our own save moves the server counter by 1: when nobody else saved in between, remember it so our own edits never trigger a reload.
+    if (typeof res.seq === 'number' && res.seq === S.seq + 1) { S.seq = res.seq; LS.set('ctg_seqmine', { day: pacificDay(), seq: S.seq }); }
     const done = new Set(batch.map(o => o.id));
     S.queue = S.queue.filter(o => !done.has(o.id)); saveQ(); backoff = 0;
     if (bad.length) { setStatus('err', bad[0].err || 'Some changes were not saved'); await loadAll().catch(() => {}); }
@@ -247,6 +260,8 @@ async function poll() {
   try {
     const r = await api.call('ping', {}, S.user.token);
     warmIfOld(r);
+    // Someone else saved (the server's change counter moved on past what this device knows): load the fresh data, so a plant done on another device shows here.
+    if (r && typeof r.seq === 'number' && S.loaded && r.seq !== S.seq && !flushing && !S.queue.length) { await loadAll(); setStatus('saved'); }
     await presence('ping');
     if (S.status === 'offline') setStatus('saved');
   } catch (e) { if (e.auth) logout(); else setStatus('offline'); }

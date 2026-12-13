@@ -887,7 +887,7 @@ export function mount() {
   $('#clearSearch').addEventListener('click', () => { U.q = ''; $('#search').value = ''; $('#clearSearch').hidden = true; renderList(); });
   $('#syncBtn').addEventListener('click', () => { $('#syncBtn').classList.add('spin'); refreshNow().finally(() => $('#syncBtn').classList.remove('spin')); });
   $('#pill').addEventListener('click', () => refreshNow());
-  $('#userBtn').addEventListener('click', e => { e.stopPropagation(); openMenu(); });
+  $('#userBtn').addEventListener('click', e => { e.stopPropagation(); const mm = $('#menu'); if (mm && !mm.hidden) { mm.hidden = true; return; } openMenu(); });
   addEventListener('resize', () => { if (wide()) $('#app').classList.remove('phone-detail'); });
   try { matchMedia('(min-width:900px)').addEventListener('change', () => renderTabs()); } catch (e) { /* old browsers */ }
   subscribe(what => {
