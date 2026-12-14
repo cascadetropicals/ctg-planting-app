@@ -716,7 +716,7 @@ function viewInfo(v) {
   const noReasonP = T('"Reason why not planted" is empty.', '"Reason why not planted" está vacío.');
   const noReasonF = T('"Reason why not flagged" is empty.', '"Reason why not flagged" está vacío.');
   switch (v.id) {
-    case 'incVendors': R.push(T('Every incoming vendor. Tap a vendor to mark it confirmed (or not).', 'Todos los proveedores de entrada. Toca un proveedor para marcarlo como confirmado (o no).')); sort = T('Vendor name (A-Z).', 'Nombre del proveedor (A-Z).'); break;
+    case 'incVendors': R.push(T('Every incoming vendor. Tap a vendor to mark it confirmed (or not).', 'Todos los proveedores de Incoming. Toca un proveedor para marcarlo como confirmado (o no).')); sort = T('Vendor name (A-Z).', 'Nombre del proveedor (A-Z).'); break;
     case 'urcPrio': R.push(T('Incoming Week = ' + wk + '.', 'Incoming Week = ' + wk + '.'), noReasonP, T('Goal is not 0 (lines with Goal 0 have nothing to plant and are hidden).', 'Goal no es 0 (las líneas con Goal 0 no tienen nada que plantar y están ocultas).'), T('Timestamp is within the last 6 months.', 'El Timestamp es de los últimos 6 meses.'), T('Vendor = ' + (C.urcVendors[0] || '(none chosen yet)') + '.', 'Vendor = ' + (C.urcVendors[0] || '(ninguno elegido todavía)') + '.'));
       sort = T('URC Priority (1 first, no priority last), then not planted first, then Genus.', 'URC Priority (1 primero, sin prioridad al final), luego lo no plantado, luego Genus.'); break;
     case 'planIncoming': R.push(noReasonP, T('Goal is not 0 (lines with Goal 0 have nothing to plant and are hidden).', 'Goal no es 0 (las líneas con Goal 0 no tienen nada que plantar y están ocultas).'), T('Timestamp is within the last 6 months.', 'El Timestamp es de los últimos 6 meses.'),
@@ -725,7 +725,7 @@ function viewInfo(v) {
     case 'incAudit': R.push(T('Incoming Week = ' + pw + ' (last week).', 'Incoming Week = ' + pw + ' (semana pasada).'), T('Not planted on the app.', 'No plantado en la app.'), noReasonP, T('Goal is not 0 (lines with Goal 0 have nothing to plant and are hidden).', 'Goal no es 0 (las líneas con Goal 0 no tienen nada que plantar y están ocultas).'), T('Timestamp is within the last 6 months.', 'El Timestamp es de los últimos 6 meses.')); break;
     case 'flagPlugs': R.push(T('From Contain = Cutting.', 'From Contain = Cutting.'), T('Inputs on Order is not more than Goal.', 'Inputs on Order no es mayor que Goal.')); sort = notTr; break;
     case 'flagUrc': R.push(T('From Contain = URC.', 'From Contain = URC.'), T('Inputs on Order is less than 85% of Goal.', 'Inputs on Order es menos del 85% de Goal.')); sort = notTr; break;
-    case 'flagFinished': R.push(T('All finished-flagging rows (no filter).', 'Todas las filas de marcar terminadas (sin filtro).')); sort = notTr; break;
+    case 'flagFinished': R.push(T('All finished-flagging rows (no filter).', 'Todas las filas de marcar Finished (sin filtro).')); sort = notTr; break;
     case 'planPlugs': R.push(T('Plant Date is ' + d15 + ' or later (last 15 days and future).', 'Plant Date es ' + d15 + ' o posterior (últimos 15 días y futuro).'), noReasonF); break;
     case 'plugsAudit': R.push(T('Plant Date is before ' + d15 + ' and after ' + d45 + '.', 'Plant Date es antes del ' + d15 + ' y después del ' + d45 + '.'), noReasonF); break;
     case 'finAudit': R.push(T('Plant Date is before ' + d15 + ' and after ' + d45 + '.', 'Plant Date es antes del ' + d15 + ' y después del ' + d45 + '.'), noReasonF); break;
