@@ -5,7 +5,7 @@ import { VIEWS, BAR, MORE, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentT
 import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
 import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays, ptDay, ptHM } from './format.js';
 import { CONFIG } from './config.js';
-import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tTablet, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
+import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tTablet, tUrc, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 export function h(tag, attrs, ...kids) {
@@ -152,11 +152,12 @@ function rowEl(v, r) {
   const sz = v.kind === 'urc' ? (r['URC Priority'] || '–') : (r.Size || '');
   const pn = v.kind === 'urc' ? Number(r['URC Priority']) : 0; // URC Priority tab: whole row coloured by priority like AppSheet (1 red, 2 blue, 3 amber)
   if (v.kind === 'urc' && r._exp) tags.push(h('span', { class: 'tag pink', text: t('Expensive') }));
-  return h('div', { class: 'row' + (pn >= 1 && pn <= 3 ? ' pr' + pn : '') + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'])) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
+  return h('div', { class: 'row' + (r._urc ? ' urc' : '') + (pn >= 1 && pn <= 3 ? ' pr' + pn : '') + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'])) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
     sz !== '' ? h('div', { class: 'sz', text: String(sz) }) : null,
     h('div', { class: 'tx' }, h('div', { class: 't1' + (r._exp ? ' exp' : ''), text: ((r.Genus || '') + ' ' + (r.Variety || '')).trim() || r['Vendor Name'] || '' }),
       h('div', { class: 't2' }, h('span', { class: 'subs', text: subs.join(' · ') }), tags)),
-    quickBtn(v, r));
+    quickBtn(v, r),
+    r._urc ? h('div', { class: 'urcbar', text: '⚠ ' + tUrc(r._urc) }) : null);
 }
 // One-tap action on the row itself (Planting / Label printing / Flag): opens the form without opening the detail view
 function quickBtn(v, r) {
@@ -283,6 +284,7 @@ function renderDetail() {
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back', onclick: () => { U.sel = null; $('#app').classList.remove('phone-detail'); renderList(); renderDetail(); } }, '←'),
     h('div', { class: 'ttl' + (r._exp ? ' exp' : '') }, ((r.Genus || '') + ' ' + (r.Variety || '')).trim(), h('small', { text: [r.Size, r.Vendor || r.Location].filter(Boolean).join(' · ') }))));
   const body = h('div', { class: 'dbody' });
+  if (r._urc) body.append(h('div', { class: 'urcbar big', role: 'alert', text: '⚠ ' + tUrc(r._urc) }));
   const det = detailParts(r, v);
   if (det.tiles.length) body.append(h('div', { class: 'tiles' }, det.tiles.map(([k, val]) => h('div', { class: 'tile' }, h('b', { text: /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val) ? val.replace(/\/\d{4}$/, '') : val }), h('small', { text: t(DLABEL[k] || k) })))));
     const MAIN = MAIN_ACTIONS;
@@ -305,7 +307,7 @@ function choose(title, hint, opts) {
   const ov = $('#overlay'), close = () => { ov.hidden = true; ov.textContent = ''; document.body.style.overflow = ''; };
   const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
     h('header', {}, h('h2', { text: title }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')),
-    h('div', { class: 'body choices' }, hint ? h('p', { class: 'hint', text: hint }) : null, opts.map(o => h('button', { class: 'btn primary big choice', type: 'button', onclick: () => { close(); o.run(); } }, o.label))));
+    h('div', { class: 'body choices' }, hint ? h('p', { class: 'hint', text: hint }) : null, opts.map(o => h('button', { class: 'btn big choice ' + (o.cls || 'primary'), type: 'button', onclick: () => { close(); o.run(); } }, o.label))));
   ov.textContent = ''; ov.append(sheet); ov.hidden = false; document.body.style.overflow = 'hidden'; ov.onclick = e => { if (e.target === ov) close(); };
 }
 // One tap: saves Empieza with the logged-in name (Employee) and email; no form.
@@ -504,8 +506,8 @@ const ACTIONS = {
   labelPlug: { label: 'Label printing', show: r => !!r['Planted on App'], run: (r, v) => labelRun(r, v) },
   plantFin: { label: 'Planting', show: r => !r['Planted on App'], run: (r, v) => plantRun(r, v, 'p') },
   labelFin: { label: 'Label printing', show: r => !!r['Planted on App'], run: (r, v) => labelRun(r, v) },
-  flagPlug: { label: 'Flag', show: r => !r['Flagged on App'] && !r.Transferred, run: (r, v) => { flagRow(v.table, r); } },
-  flagFin: { label: 'Flag', show: r => !r['Flagged on App'] && !r.Transferred, run: (r, v) => { flagRow(v.table, r); } },
+  flagPlug: { label: 'Flag', show: r => !r['Flagged on App'] && !r.Transferred, run: (r, v) => flagAsk(r, v) },
+  flagFin: { label: 'Flag', show: r => !r['Flagged on App'] && !r.Transferred, run: (r, v) => flagAsk(r, v) },
   reasonInc: { label: 'Add reason why not planted', show: () => true, run: (r, v) => reasonRun(r, v, 'Incoming audit reason', 'Reason why not planted', 'reasonIncoming') },
   reasonPlug: { label: 'Add reason why not planted', show: () => true, run: (r, v) => reasonRun(r, v, 'Plugs audit reason', 'Reason why not flagged', 'reasonPlug') },
   reasonFin: { label: 'Add reason why not planted', show: () => true, run: (r, v) => reasonRun(r, v, 'Finished audit reason', 'Reason why not flagged', 'reasonFin') },
@@ -514,6 +516,12 @@ const ACTIONS = {
   setPlanted: { label: 'Set Planted on App', show: r => !r['Planted on App'], run: (r, v) => setFields(v.table, r, { 'Planted on App': true }) },
   labelsBy: { label: 'Labels added by', show: () => true, run: (r, v) => reasonRun(r, v, 'Label added by', 'Label added by', 'labelBy') }
 };
+// Own cuttings while URCs are coming: ask first, URCs have priority
+function flagAsk(r, v) {
+  if (!r._urc) return flagRow(v.table, r);
+  choose('URC are coming', '⚠ ' + tUrc(r._urc) + '. ' + t('Do you still want to flag our own cuttings?'), [
+    { label: 'No, wait for the URC', run: () => {} }, { label: 'Yes, flag anyway', cls: 'danger', run: () => flagRow(v.table, r) }]);
+}
 function plantRun(r, v) {
   const plug = plugForm(r, v);
   const pre = v.table === 'incoming' ? (plug ? PREFILL.incPlug(r, S.L) : PREFILL.incFin(r, S.L)) : v.table === 'plugPlant' ? PREFILL.plugPlug(r, S.L) : PREFILL.finFin(r, S.L);

@@ -60,6 +60,7 @@ const lookups = () => ({
     ITEMS.flatMap(i => ['4in', '6in', '8in'].map((s, n) => ({ d: i.g + ' ' + i.v + ' - ' + s, p: i.p, c: 'IC' + n, i: 'N' + i.p, b: '0' + i.p + n, u: '', v: '', k: String((parseInt(i.p.slice(1), 10) + n) % 2 ? 40 : 5) })))),
   grow: ITEMS.map(i => ({ p: i.g + ' ' + i.v, w: 8, s: 6 })),
   inv: Array.from({ length: 12 }, (_, n) => ({ code: 'IC' + n, qty: n % 3 })),
+  urcWarn: Object.fromEntries((load().tables.flagFin || []).concat(load().tables.flagPlug || []).filter((r, i) => i % 3 === 0).map((r, i) => [r['Forecast #'], (3000 + i * 100).toLocaleString('en-US') + ' URC arriving week 1' + (i % 2 ? ' + 5' : '') + ' ' + r.Genus + ' ' + r.Variety + (i % 4 === 1 ? ' (800 not confirmed)' : '')])),
   lists: { greenhouse: LOCS, size: ['50', '72', '105', '2in', '4in', '6in', '8in', '10in'], fromContain: ['Cutting', 'URC', 'TC', 'Seed'], toContain: ['72', '105', '4in', '6in'],
     vendor: VENDORS, employee: ['Maria', 'Jose', 'Ana', 'Luis'], plugLocation: LOCS, reasonIncoming: ['Late shipment', 'Not received', 'Quality issue'],
     reasonPlug: ['No space', 'Missing plugs'], reasonFin: ['Missing plugs', 'No space'], labelBy: ['Maria', 'Jose', 'Ana', 'Luis'] }

@@ -10,7 +10,7 @@ export const S = {
   user: LS.get('ctg_user', null), tablet: LS.get('ctg_tablet', ''), tables: {}, L: emptyL(), seq: 0, queue: LS.get('ctg_q', []), status: 'saved', loaded: false,
   prefs: LS.get('ctg_prefs', { chips: {}, urc: [] }), sent: LS.get('ctg_sent', {}), lastErr: ''
 };
-function emptyL() { return { dd: { byDesc: new Map(), byPlant: new Map(), list: [] }, grow: new Map(), growFin: new Map(), ddSize: {}, ddPlant: {}, stock: {}, inv: new Map(), lists: {}, weeks: {}, prio: new Map(), price: new Map() }; }
+function emptyL() { return { dd: { byDesc: new Map(), byPlant: new Map(), list: [] }, grow: new Map(), growFin: new Map(), ddSize: {}, ddPlant: {}, stock: {}, inv: new Map(), lists: {}, weeks: {}, prio: new Map(), price: new Map(), urc: {} }; }
 
 const subs = new Set();
 export const subscribe = f => (subs.add(f), () => subs.delete(f));
@@ -42,6 +42,8 @@ function derive(table, r) {
     r._prio = Number(r['URC Priority']) || 999;
     r._video = d && d.v ? String(d.v).replace(/\/view(\?.*)?$/, '/preview') : '';
   }
+  // own cuttings planned while URCs are on order: text from the tab 'URC vs Cuttings by month', matched by Forecast #
+  if (table === 'flagPlug' || table === 'flagFin') r._urc = r['From Contain'] === 'Cutting' ? (L.urc[String(r['Forecast #'] || '').trim()] || '') : '';
   if (table === 'flagPlug') r['Qty not incoming'] = Number(r.Goal || 0) - Number(r['Inputs on Order'] || 0);
   if (table === 'finPlant') {
     r.HB = /hb/i.test(r.Variety || '') ? 'HB' : '';
@@ -69,6 +71,7 @@ function buildLookups(raw) {
   for (const g of raw.growFin || []) L.growFin.set(norm(g.p), { winter: Number(g.w) || 0, summer: Number(g.s) || 0 });
   L.ddSize = raw.ddSize || {}; L.ddPlant = raw.ddPlant || {}; L.stock = raw.stock || {};
   for (const i of raw.inv || []) L.inv.set(norm(i.code), Number(i.qty) || 0);
+  L.urc = raw.urcWarn || {};
   L.lists = raw.lists || {}; L.weeks = raw.weeks || {};
   return L;
 }

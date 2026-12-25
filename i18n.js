@@ -41,6 +41,7 @@ const ES = {
   'Please fill: ': 'Por favor completa: ',
   'Last week': 'Semana pasada',
   'Expensive': 'Caro',
+  'URC are coming': 'Vienen URC', 'Do you still want to flag our own cuttings?': '¿Aún quieres poner bandera a nuestros propios cortes?', 'No, wait for the URC': 'No, esperar los URC', 'Yes, flag anyway': 'Sí, poner bandera de todos modos',
   'About this list': 'Sobre esta lista',
   // packing slip
   'Packing slip photo': 'Foto de la hoja de empaque', 'since': 'desde', 'Choose vendor…': 'Elegir proveedor…', 'Save packing slip': 'Guardar hoja de empaque', 'Take photo': 'Tomar foto', 'Add another page': 'Agregar otra página', 'Page': 'Página',
@@ -94,6 +95,11 @@ export function t(s) { return lang === 'es' && typeof s === 'string' && ES[s] !=
 export const tItems = n => lang === 'es' ? (n === 1 ? 'elemento' : 'elementos') : (n === 1 ? 'item' : 'items');
 export const tLoaded = tm => (lang === 'es' ? 'Datos cargados a las ' : 'Data loaded at ') + tm + (lang === 'es' ? ' · toca Actualizar ahora para ver cambios' : ' · tap Refresh now to see changes');
 export const tSignedIn = n => (lang === 'es' ? 'Sesión de ' : 'Signed in as ') + n;
+// '3,000 URC arriving week 1 Peperomia prostrata (100 not confirmed)' (sheet text, English) -> Spanish
+export const tUrc = s => {
+  const m = lang === 'es' && /^([\d,]+) URC arriving week (\d+(?: \+ \d+)*) (.*?)(?: \(([\d,]+) not confirmed\))?$/.exec(s || '');
+  return m ? 'Llegan ' + m[1] + ' URC en la semana ' + m[2] + ': ' + m[3] + (m[4] ? ' (' + m[4] + ' sin confirmar)' : '') : (s || '');
+};
 export const tGoogle = e => (lang === 'es' ? 'Cuenta de Google: ' : 'Google account: ') + e;
 export const tTablet = e => (lang === 'es' ? 'Cuenta de la tableta: ' : 'Tablet account: ') + (e || t('not set'));
 export const tTitle = (kind, ago, at) => lang === 'es' ? 'Empieza ' + kind + ' – ¿enviar otra vez?' : 'Empieza ' + kind + ' – submit again?';
