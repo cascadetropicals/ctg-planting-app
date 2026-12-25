@@ -123,7 +123,7 @@ const ALL_VIEWS = [
 ];
 // Only the planting tabs are shown (decision 6 Nov). To bring other tabs back, add their ids here.
 // view-level buttons (like AppSheet's Add buttons): start = Empieza chooser, add = additions
-export const VBAR = { planIncoming: { start: ['plug', 'fin'], add: ['plug', 'fin'] }, urcPrio: { slip: true }, incVendors: { slip: true }, planPlugs: { start: ['plug'], add: ['plug'] }, planFinished: { start: ['fin'], add: ['fin'] }, plant2in: { start: ['fin'], add: ['fin'] } };
+export const VBAR = { planIncoming: { start: ['plug', 'fin'], add: ['plug', 'fin'] }, urcPrio: { slip: true }, incVendors: { slip: true }, planPlugs: { start: ['plug'], add: ['plug'] }, planFinished: { start: ['fin'], add: ['fin'] }, plant2in: { start: ['fin'], add: ['fin'] }, flagPlugs: { add: ['flagPlug'] }, flagUrc: { add: ['flagPlug'] }, flagFinished: { add: ['flagFin'] } };
 export const ENABLED = ['planIncoming', 'planPlugs', 'planFinished', 'plant2in', 'addLabels', 'flagPlugs', 'flagFinished', 'incVendors', 'urcPrio', 'incAudit', 'finAudit', 'flagUrc', 'plugsAudit'];
 // Bottom bar: 4 views + "More" (Finished and 2in are separate tabs again, like AppSheet); the other views live in the More sheet (grouped by job).
 export const BAR = ['planIncoming', 'planPlugs', 'planFinished', 'plant2in'];

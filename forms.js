@@ -75,7 +75,28 @@ const ADD_LABEL_FIELDS = [
   ...['Item Code', 'Item #', 'Plant Date', 'Size', 'Forecast #', 'Casa / Greenhouse'].map(k => F(k, k, 'text', { hide: true }))
 ];
 
+// "+ Addition" on the three Flagging screens (AppSheet's Plug_puse bandera_new / Puse bandera_new forms): a line that still has to be planted
+const plugLocs = L => [...new Set(['H2', 'Container', 'H3', ...((L.lists || {}).greenhouse || [])])];
+const FLAG_PLUG_FIELDS = [
+  F('Choose Plant', 'Choose plant', 'plant', { req: true, src: 'plug' }),
+  E('Size', 'Size', { req: true, opts: ['72', '50', '105'] }),
+  F('Goal', 'Goal', 'num'), F('QCell', 'QCell', 'num'),
+  E('Location', 'Location', { opts: plugLocs }), E('Plug Type', 'Plug Type', { opts: ['Sponge', 'Elle'] }),
+  F('Plant Date', 'Plant Date', 'date', { req: true }),
+  E('From Contain', 'FromContain', { opts: ['URC', 'TC3'] }), E('ToContain', 'ToContain', { opts: ['4in', '6in', '2in', '10in', '8in'] }),
+  E('Vendor', 'Vendor', { list: 'vendor' })
+];
+const FLAG_FIN_FIELDS = [
+  F('Choose Plant', 'Choose plant', 'plant', { req: true, src: 'item' }),
+  F('Goal', 'Goal', 'num', { req: true }), F('QCell', 'QCell', 'num'),
+  E('Location', 'Casa / Greenhouse', { list: 'greenhouse' }), E('Plug Location', 'Plug Location', { list: 'plugLocation' }),
+  E('From Contain', 'FromContain', { list: 'fromContain' }),
+  F('Plant Date', 'Plant Date', 'date', { req: true })
+];
+
 export const FORMS = {
+  flagPlugAdd: { title: 'Plugs Addition', target: 'plugFlagAdd', fields: FLAG_PLUG_FIELDS },
+  flagFinAdd: { title: 'Finished Addition', target: 'finFlagAdd', fields: FLAG_FIN_FIELDS },
   plugPlanting: { title: 'Plug planting record', target: 'gfPlug', fields: PLUG_FIELDS },
   plugLabels: { title: 'Plug label printing record', target: 'gfPlugLabels', fields: PLUG_LABEL_FIELDS },
   finPlanting: { title: 'Finished planting record', target: 'gfFin', fields: FIN_FIELDS },

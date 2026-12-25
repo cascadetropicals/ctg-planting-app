@@ -139,7 +139,9 @@ function renderChips() {
 }
 const lastWeekISO = () => addDays(todayISO(), -7);
 function rowEl(v, r) {
-  const subs = (v.sub || []).map(c => show(c, r[c])).filter(Boolean);
+  // Goal is empty for HB lines in the plan: show the flats instead (labelled), so the line never shows nothing
+  const flatsOnly = c => c === 'Goal' && String(r.Goal == null ? '' : r.Goal).trim() === '' && String(r['Qty of flats'] == null ? '' : r['Qty of flats']).trim() !== '' && Number(r['Qty of flats']) > 0 ? Number(r['Qty of flats']) + ' flats' : '';
+  const subs = (v.sub || []).map(c => flatsOnly(c) || show(c, r[c])).filter(Boolean);
   const tags = [];
   if (v.id === 'planIncoming' && !r['Planted on App'] && r['Incoming Week'] === context().prevWeek) tags.push(h('span', { class: 'tag orange', text: t('Last week') + ' · wk ' + usWeek(lastWeekISO()) }));
   if (r['Planted on App'] && v.id !== 'addLabels') tags.push(h('span', { class: 'tag green', text: 'Planted' })); // every Add Labels row is planted: no tag, no fade (done = label added)
@@ -346,7 +348,9 @@ function renderVbar() {
   const bar = $('#vbar'), cfg = VBAR[view().id]; bar.textContent = ''; bar.hidden = !cfg; if (!cfg) return;
   const KL = { plug: 'Plugs', fin: 'Finished' };
   const START = { plug: { label: 'Plugs – Empieza  (' + empStatus('plug') + ')', run: () => empieza('plug') }, fin: { label: 'Finished – Empieza  (' + empStatus('fin') + ')', run: () => empieza('fin') } };
-  const ADD = { plug: { label: 'Plugs Addition', run: () => openForm('plugAddition', {}, { sentKey: null, landing: view().id === 'planIncoming' ? 'incPlug' : null }) }, fin: { label: 'Finished Addition', run: () => openForm('finAddition', {}, { sentKey: null, landing: view().id === 'planIncoming' ? 'incFin' : null }) } };
+  const ADD = { plug: { label: 'Plugs Addition', run: () => openForm('plugAddition', {}, { sentKey: null, landing: view().id === 'planIncoming' ? 'incPlug' : null }) }, fin: { label: 'Finished Addition', run: () => openForm('finAddition', {}, { sentKey: null, landing: view().id === 'planIncoming' ? 'incFin' : null }) },
+    flagPlug: { label: 'Plugs Addition', run: () => openForm('flagPlugAdd', { 'Plant Date': '' }, { sentKey: null, after: () => toast(t('✓ Saved. It shows on Planting Plugs within 30 minutes.')) }) },
+    flagFin: { label: 'Finished Addition', run: () => openForm('flagFinAdd', { 'Plant Date': '' }, { sentKey: null, after: () => toast(t('✓ Saved. It shows on Planting Finished within 15 minutes.')) }) } };
   if (cfg.start) {
     // One plain Empieza button: it does not matter whether the person works on plugs or finished. Incoming has both lists: the record goes to Finished.
     const last = Math.max(0, ...cfg.start.map(empLast)), ok = sameDay(last), kind = cfg.start.length === 1 ? cfg.start[0] : 'fin';
@@ -550,7 +554,7 @@ function typeahead(f, val, getOpts, onPick) {
 export function openSheet({ title, fields, values, onSave, form }) {
   const ov = $('#overlay'), vals = { ...values }, inputs = {}, flds = {};
   const close = () => { ov.hidden = true; ov.textContent = ''; document.body.style.overflow = ''; };
-  const listFor = f => f.src ? plantOptions(f.src) : ((S.L.lists || {})[f.list] || []);
+  const listFor = f => f.src ? plantOptions(f.src) : f.opts ? (typeof f.opts === 'function' ? f.opts(S.L) : f.opts) : ((S.L.lists || {})[f.list] || []);
   const mk = f => {
     let ctl;
     if (f.ro) {
