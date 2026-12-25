@@ -917,9 +917,9 @@ export function applyLang(l) {
   if (S.user && !$('#app').hidden) { renderAll(); }
 }
 
-// ---------------- feedback popup (anonymous, short, about once a month) ----------------
+// ---------------- feedback popup (with the sender's name, short, about once a month) ----------------
 // All limits are constants here. The questions and their texts live in the backend (FEEDBACK block in PlantingApi.gs).
-// No name, token or device id is sent: the answer cannot be linked to a person. Cooldown lives only in this browser.
+// The signed-in name is sent with the answer (G, 25 Dec), so we know whom to ask. Cooldown lives only in this browser.
 const FB = {
   AUTO: true,         // true = automatic monthly popup is on (the "Give feedback" menu entry always works). false = menu entry only.
   MIN_DAYS: 3,        // asked only after the app was used on this many different days
@@ -1004,7 +1004,7 @@ export async function showFeedback(auto) {
     if (!has()) { close(true); return; }
     busy = true; err = ''; draw();
     try {
-      const r = await api.call('feedback', { lang, ver: CONFIG.VERSION, a: ans, photos: photos.map(p => p.b64) }, '');
+      const r = await api.call('feedback', { lang, ver: CONFIG.VERSION, name: (S.user && S.user.name) || '', a: ans, photos: photos.map(p => p.b64) }, (S.user && S.user.token) || '');
       if (!r || !r.ok) throw new Error((r && r.error) || 'fail');
       done = true; busy = false; fbAnswered(); draw(); setTimeout(() => { if (ov.querySelector('.fbthanks')) close(false); }, 3000);
     } catch (e) { busy = false; err = t('Could not send. Try again.'); draw(); }
