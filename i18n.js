@@ -97,8 +97,8 @@ export const tLoaded = tm => (lang === 'es' ? 'Datos cargados a las ' : 'Data lo
 export const tSignedIn = n => (lang === 'es' ? 'Sesión de ' : 'Signed in as ') + n;
 // '3,000 URC arriving week 1 Peperomia prostrata (100 not confirmed)' (sheet text, English) -> Spanish
 export const tUrc = s => {
-  const m = lang === 'es' && /^([\d,]+) URC arriving week (\d+(?: \+ \d+)*) (.*?)(?: \(([\d,]+) not confirmed\))?$/.exec(s || '');
-  return m ? 'Llegan ' + m[1] + ' URC en la semana ' + m[2] + ': ' + m[3] + (m[4] ? ' (' + m[4] + ' sin confirmar)' : '') : (s || '');
+  const m = lang === 'es' && /^([\d,]+) URC arriving week (\d+(?:(?: \+ |, )\d+)*) (.*?)(?: \(([\d,]+) not confirmed\))?$/.exec(s || '');
+  return m ? 'Llegan ' + m[1] + ' URC en la' + (/\D/.test(m[2]) ? 's semanas ' : ' semana ') + m[2] + ': ' + m[3] + (m[4] ? ' (' + m[4] + ' sin confirmar)' : '') : (s || '');
 };
 export const tGoogle = e => (lang === 'es' ? 'Cuenta de Google: ' : 'Google account: ') + e;
 export const tTablet = e => (lang === 'es' ? 'Cuenta de la tableta: ' : 'Tablet account: ') + (e || t('not set'));
