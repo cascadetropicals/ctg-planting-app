@@ -51,6 +51,10 @@ const ES = {
   'Quality issue photo': 'Foto de problema de calidad', '📷 Quality issue photo': '📷 Foto de problema de calidad', 'Save photos': 'Guardar fotos', 'Photo': 'Foto', 'Add another photo': 'Agregar otra foto',
   'What is wrong? (optional)': '¿Qué pasa? (opcional)', 'Note': 'Nota', 'Vendor order #': 'Pedido del proveedor #', 'Order number (optional)': 'Número de pedido (opcional)', '✓ Quality photos saved': '✓ Fotos de calidad guardadas', 'Photos already sent': 'Fotos ya enviadas',
   // audit
+  'Tap what your feedback is about': 'Toca lo que quieres comentar', 'Whole screen': 'Toda la pantalla', 'Taking a screenshot…': 'Tomando captura de pantalla…', 'Pick something else': 'Elegir otra cosa', 'What is it?': '¿Qué es?',
+  'Problem': 'Problema', 'Idea': 'Idea', 'Confusing': 'Confuso', 'What went wrong?': '¿Qué salió mal?', 'What would make this better?': '¿Qué lo haría mejor?', 'What was unclear?': '¿Qué no quedó claro?', 'What happened, or what would you like?': '¿Qué pasó o qué te gustaría?',
+  'Choose Problem, Idea or Confusing.': 'Elige Problema, Idea o Confuso.', 'Please write a few words.': 'Escribe unas palabras, por favor.', 'The screenshot is added. Tap ✕ to leave it out.': 'La captura de pantalla está incluida. Toca ✕ para quitarla.',
+  'No screenshot this time. You can add a photo.': 'Esta vez no hay captura. Puedes añadir una foto.', 'Top bar': 'Barra de arriba', 'Bottom tabs': 'Pestañas de abajo',
   'Give feedback': 'Dar opinión', 'Open CTG Dash': 'Abrir CTG Dash', 'Quick question': 'Una pregunta rápida', 'Not now': 'Ahora no', 'Next': 'Siguiente', 'Skip': 'Omitir', 'Send': 'Enviar', 'Add a note': 'Agregar una nota', 'Question': 'Pregunta', 'of': 'de',
   'Thank you. This helps us improve the app.': 'Gracias. Esto nos ayuda a mejorar la app.', 'Could not send. Try again.': 'No se pudo enviar. Inténtalo de nuevo.', 'Could not load. Try again.': 'No se pudo cargar. Inténtalo de nuevo.',
   'Is this you?': '¿Eres tú?', 'Signed in as': 'Sesión iniciada como', 'Yes, I am': 'Sí, soy', 'No, switch user': 'No, cambiar de usuario', 'New day: please sign in again.': 'Nuevo día: inicia sesión otra vez.',
@@ -79,7 +83,7 @@ const ES = {
   'Empieza – start work': 'Empieza – empezar a trabajar', 'Tap this every time you start again: morning, after break, lunch, pulling or other work. It is saved right away with your name.': 'Toca esto cada vez que empieces de nuevo: mañana, después del descanso, almuerzo, sacar pedidos u otro trabajo. Se guarda al instante con tu nombre.',
   'Yes, submit again': 'Sí, enviar otra vez', 'Labels sent': 'Etiquetas enviadas', 'wk': 'sem', 'This week': 'Esta semana', 'Earlier': 'Anteriores', 'Labels already sent': 'Etiquetas ya enviadas', 'Yes, print again': 'Sí, imprimir otra vez', 'No, cancel': 'No, cancelar',
   // menu / login
-  'Refresh now': 'Actualizar ahora', 'Switch user': 'Cambiar de usuario', 'Language': 'Idioma', 'Theme': 'Tema', 'Automatic': 'Automático', 'Light': 'Claro', 'Dark': 'Oscuro', 'not set': 'sin definir',
+  'Refresh now': 'Actualizar ahora', 'Switch user': 'Cambiar de usuario', 'Language': 'Idioma', 'not set': 'sin definir',
   'Which Google account is this tablet signed in to?': '¿Con qué cuenta de Google está esta tableta?', 'Pick it once. It is saved with every record as the Email Address (like AppSheet did).': 'Elígela una vez. Se guarda con cada registro como Email Address (como hacía AppSheet).',
   'Your name': 'Tu nombre', 'Google account of this tablet': 'Cuenta de Google de esta tableta', 'Access code': 'Código de acceso', 'Continue': 'Continuar',
   'Choose account…': 'Elegir cuenta…', 'No connection. Try again.': 'Sin conexión. Inténtalo de nuevo.', 'Could not sign in': 'No se pudo iniciar sesión',

@@ -5,6 +5,7 @@ import { VIEWS, BAR, MORE, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentT
 import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
 import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays, ptDay, ptHM } from './format.js';
 import { CONFIG } from './config.js';
+import { initFeedback, startPick, isPicking } from './feedback.js';
 import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tTablet, tUrc, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
 
 const $ = s => document.querySelector(s);
@@ -859,15 +860,6 @@ export async function showAudit() {
   }
   scan();
 }
-// theme: Automatic (follows the phone) -> Light -> Dark, saved on this device
-const THEME_NAMES = { auto: 'Automatic', light: 'Light', dark: 'Dark' };
-const getTheme = () => { try { const v = localStorage.getItem('ctg_theme'); return v === 'light' || v === 'dark' ? v : 'auto'; } catch (e) { return 'auto'; } };
-function cycleTheme() {
-  const next = { auto: 'light', light: 'dark', dark: 'auto' }[getTheme()];
-  try { if (next === 'auto') localStorage.removeItem('ctg_theme'); else localStorage.setItem('ctg_theme', next); } catch (e) { /* ignore */ }
-  if (next === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', next);
-  toast(t('Theme') + ': ' + t(THEME_NAMES[next]));
-}
 export function openMenu() {
   const m = $('#menu'); m.textContent = '';
   m.append(h('div', { class: 'info', text: tSignedIn(S.user ? S.user.name : '') }));
@@ -876,9 +868,8 @@ export function openMenu() {
   if (S.loadedAt) m.append(h('div', { class: 'info', text: tLoaded(new Date(S.loadedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) }));
   if (S.lastErr) m.append(h('div', { class: 'errl', text: S.lastErr }));
   m.append(h('button', { type: 'button', onclick: () => { m.hidden = true; applyLang(getLang() === 'es' ? 'en' : 'es'); } }, t('Language') + ': ' + (getLang() === 'es' ? 'Español → English' : 'English → Español')),
-    h('button', { type: 'button', onclick: () => { m.hidden = true; cycleTheme(); } }, t('Theme') + ': ' + t(THEME_NAMES[getTheme()])),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showUsers(); } }, t('Current users'), myDup() ? h('span', { class: 'mdot', 'aria-hidden': 'true' }) : null), // same red dot as on the account circle
-    h('button', { type: 'button', onclick: () => { m.hidden = true; showFeedback(false); } }, t('Give feedback')),
+    h('button', { type: 'button', onclick: () => startPick() }, t('Give feedback')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showDevices(); } }, t('Devices and names')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showAudit(); } }, t('Audit double submissions')),
     h('a', { class: 'menulink', href: 'https://cascadetropicals.github.io/ctg-dash-app/' }, t('Open CTG Dash')),
@@ -898,6 +889,8 @@ export function mount() {
   $('#search').addEventListener('input', e => { U.q = e.target.value; U.limit = 60; $('#clearSearch').hidden = !U.q; renderList(); });
   $('#clearSearch').addEventListener('click', () => { U.q = ''; $('#search').value = ''; $('#clearSearch').hidden = true; renderList(); });
   $('#syncBtn').addEventListener('click', () => { $('#syncBtn').classList.add('spin'); refreshNow().finally(() => $('#syncBtn').classList.remove('spin')); });
+  initFeedback({ h, compress: fbCompress, camIcon: fbCam, waitBox, screenName: () => t(view().name) });
+  $('#fbBtn').addEventListener('click', () => startPick());
   $('#pill').addEventListener('click', () => refreshNow());
   $('#userBtn').addEventListener('click', e => { e.stopPropagation(); const mm = $('#menu'); if (mm && !mm.hidden) { mm.hidden = true; return; } openMenu(); });
   addEventListener('resize', () => { if (wide()) $('#app').classList.remove('phone-detail'); });
@@ -929,7 +922,7 @@ export function applyLang(l) {
 // All limits are constants here. The questions and their texts live in the backend (FEEDBACK block in PlantingApi.gs).
 // The signed-in name is sent with the answer (G, 25 Dec), so we know whom to ask. Cooldown lives only in this browser.
 const FB = {
-  AUTO: true,         // true = automatic monthly popup is on (the "Give feedback" menu entry always works). false = menu entry only.
+  AUTO: true,         // true = automatic monthly popup is on (the Feedback button always works, see feedback.js). false = button only.
   MIN_DAYS: 3,        // asked only after the app was used on this many different days
   COOLDOWN_DAYS: 30,  // after an answer: no popup for this long
   SNOOZE_DAYS: 7,     // after "Not now": ask again after this long
@@ -975,7 +968,7 @@ function fbDue() {
     && Date.now() - fbStart > FB.DELAY_MS && fbGet(FBK.days, []).length >= FB.MIN_DAYS
     && Date.now() - fbGet(FBK.last, 0) > FB.COOLDOWN_DAYS * 86400000 && Date.now() > fbGet(FBK.snooze, 0)
     && (fbGet(FBK.month, '') !== fbMonth() || fbGet(FBK.dismiss, 0) < FB.MAX_DISMISS)
-    && ov && ov.hidden && !U.sel;
+    && ov && ov.hidden && !U.sel && !isPicking();
 }
 window.__fbTest = { FB, fbDue: () => fbDue(), tick: () => fbTick() }; // test hook (no effect for users)
 export function fbTick() { if (fbDue()) showFeedback(true); }

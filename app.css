@@ -1,7 +1,7 @@
 @font-face{font-family:'Figtree';src:url(figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap}
 @font-face{font-family:'Bricolage Grotesque';src:url(bricolage-grotesque-latin-wght-normal.woff2) format('woff2');font-weight:200 800;font-display:swap}
 :root{
-  color-scheme:light dark;
+  color-scheme:light; /* light only, on every device (G, 23 Dec 2026) */
   --paper:#f3f5f1;--surface:#ffffff;--ink:#1b2a23;--ink-2:#4f5f57;--ink-3:#7a8880;
   --line:#d9e0d8;--line-2:#e8ece6;
   --spruce:#145c47;--spruce-press:#0d4636;--on-spruce:#ffffff;--spruce-tint:#e1efe8;
@@ -10,21 +10,6 @@
   --font:'Figtree',system-ui,sans-serif;--display:'Bricolage Grotesque',var(--font);
   --nav-h:64px;--top-h:60px;--tab-h:48px;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --paper:#101713;--surface:#18211c;--ink:#eaf1ec;--ink-2:#b4c2b9;--ink-3:#8a9a90;
-  --line:#2b3831;--line-2:#222d27;
-  --spruce:#4fb58f;--spruce-press:#3a9677;--on-spruce:#06130d;--spruce-tint:#1c3329;
-  --green:#5ccf93;--green-tint:#18352a;--red:#ff7b6b;--red-tint:#3a1d19;
-  --blue:#7aa7ff;--blue-tint:#1b2a47;--pink:#ff8ac3;--pink-tint:#3a1c2d;--amber:#e8b24a;--amber-tint:#3a2d12;
-}}
-:root[data-theme=dark]{color-scheme:dark;
-  --paper:#101713;--surface:#18211c;--ink:#eaf1ec;--ink-2:#b4c2b9;--ink-3:#8a9a90;
-  --line:#2b3831;--line-2:#222d27;
-  --spruce:#4fb58f;--spruce-press:#3a9677;--on-spruce:#06130d;--spruce-tint:#1c3329;
-  --green:#5ccf93;--green-tint:#18352a;--red:#ff7b6b;--red-tint:#3a1d19;
-  --blue:#7aa7ff;--blue-tint:#1b2a47;--pink:#ff8ac3;--pink-tint:#3a1c2d;--amber:#e8b24a;--amber-tint:#3a2d12;
-}
-:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--paper);color:var(--ink);font:400 16px/1.35 var(--font);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
@@ -338,3 +323,18 @@ a.logo{display:block;flex:0 0 auto}
 .menu a.menulink{display:block;width:100%;text-align:left;padding:14px 16px;min-height:48px;border-bottom:1px solid var(--line-2);font-weight:600;color:inherit;text-decoration:none}
 
 .tiles{display:flex;gap:8px}.tile{flex:1 1 0;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.tile b{display:block;font:700 22px/1.1 var(--font);white-space:nowrap}.tile small{display:block;margin-top:4px;color:var(--ink-3);font-size:12px;line-height:1.2}
+
+/* Feedback button: tap the thing (feedback.js) */
+.pickbar{position:fixed;inset:0 0 auto;z-index:90;display:flex;gap:8px;align-items:center;min-height:calc(var(--top-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;background:var(--ink);color:#fff}
+.pickbar b{flex:1;font-size:15px;line-height:1.2}.pickbar button{flex:none;min-height:44px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.6);background:none;color:#fff;font-weight:600;font-size:15px}
+.pickbar .all{background:#fff;border-color:#fff;color:var(--ink)}
+.pickbox{position:fixed;z-index:89;pointer-events:none;border:3px solid #d9730d;background:rgba(217,115,13,.15);border-radius:8px}
+.picking,.picking *{cursor:pointer!important}
+.fbwhere{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 14px 12px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.fbwhere b{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;font-size:15px}.fbwhere .btn{flex:none;min-height:44px;font-size:15px}
+.fbkind{display:flex;gap:8px;margin:0 14px 10px}.fbkind button{flex:1;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700}
+.fbkind button[aria-pressed=true]{background:var(--spruce);border-color:var(--spruce);color:var(--on-spruce)}
+.fbtext{display:block;width:calc(100% - 28px);margin:0 14px;padding:10px 12px;min-height:104px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px}
+.fbnote{margin:8px 16px 0;text-align:left}
+.fbnote+.fbpics .fbth{margin-bottom:12px}
+@media (max-width:420px){.pickbar{gap:6px;padding-left:10px;padding-right:10px}.pickbar b,.pickbar button{font-size:14px}}
