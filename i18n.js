@@ -41,7 +41,7 @@ const ES = {
   'Please fill: ': 'Por favor completa: ',
   'Last week': 'Semana pasada',
   'Expensive': 'Caro',
-  'URC are coming': 'Vienen URC', 'Do you still want to flag our own cuttings?': '¿Aún quieres poner bandera a nuestros propios cortes?', 'No, wait for the URC': 'No, esperar los URC', 'Yes, flag anyway': 'Sí, poner bandera de todos modos',
+  'URC are coming': 'Vienen URC', 'Do you still want to flag our own cuttings?': '¿Aún quieres poner bandera a nuestros propios cortes?', 'No, wait for the URC': 'No, esperar los URC', 'Yes, flag anyway': 'Sí, poner bandera de todos modos', 'Do you still want to plant our own cuttings?': '¿Aún quieres plantar nuestros propios cortes?', 'Yes, plant anyway': 'Sí, plantar de todos modos',
   'About this list': 'Sobre esta lista',
   // packing slip
   'Packing slip photo': 'Foto de la hoja de empaque', 'since': 'desde', 'Choose vendor…': 'Elegir proveedor…', 'Save packing slip': 'Guardar hoja de empaque', 'Take photo': 'Tomar foto', 'Add another page': 'Agregar otra página', 'Page': 'Página',

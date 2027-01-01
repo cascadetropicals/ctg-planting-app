@@ -10,7 +10,7 @@ export const S = {
   user: LS.get('ctg_user', null), tablet: LS.get('ctg_tablet', ''), tables: {}, L: emptyL(), seq: 0, queue: LS.get('ctg_q', []), status: 'saved', loaded: false,
   prefs: LS.get('ctg_prefs', { chips: {}, urc: [] }), sent: LS.get('ctg_sent', {}), lastErr: ''
 };
-function emptyL() { return { dd: { byDesc: new Map(), byPlant: new Map(), list: [] }, grow: new Map(), growFin: new Map(), ddSize: {}, ddPlant: {}, stock: {}, inv: new Map(), lists: {}, weeks: {}, prio: new Map(), price: new Map(), urc: {} }; }
+function emptyL() { return { urcPlant: {}, urcFirst: '', byItem: new Map(), dd: { byDesc: new Map(), byPlant: new Map(), list: [] }, grow: new Map(), growFin: new Map(), ddSize: {}, ddPlant: {}, stock: {}, inv: new Map(), lists: {}, weeks: {}, prio: new Map(), price: new Map(), urc: {} }; }
 
 const subs = new Set();
 export const subscribe = f => (subs.add(f), () => subs.delete(f));
@@ -44,6 +44,11 @@ function derive(table, r) {
   }
   // own cuttings planned while URCs are on order: text from the tab 'URC vs Cuttings by month', matched by Forecast #
   if (table === 'flagPlug' || table === 'flagFin') r._urc = r['From Contain'] === 'Cutting' ? (L.urc[String(r['Forecast #'] || '').trim()] || '') : '';
+  // the same on the planting lists. A line that is no longer in the plan tabs is matched by plant number and month instead.
+  if (table === 'plugPlant' || table === 'finPlant') {
+    const it = table === 'finPlant' ? L.byItem.get(norm(r['Item #'])) : null;
+    r._urc = r['From Contain'] === 'Cutting' ? (L.urc[String(r['Forecast #'] || '').trim()] || urcFor(L, r['Plant #'] || (it && it.p), r['Plant Date'])) : '';
+  }
   if (table === 'flagPlug') r['Qty not incoming'] = Number(r.Goal || 0) - Number(r['Inputs on Order'] || 0);
   if (table === 'finPlant') {
     r.HB = /hb/i.test(r.Variety || '') ? 'HB' : '';
@@ -57,11 +62,17 @@ function derive(table, r) {
   }
   return r;
 }
+// warning text for a plant number and plant date; a date before the first month of the table (late line) counts as that first month
+export function urcFor(L, plant, date) {
+  const p = String(plant || '').trim(), m = String(date || '').slice(0, 7), first = L.urcFirst.slice(0, 7); if (!p || !first || !/^\d{4}-\d\d$/.test(m)) return '';
+  return L.urcPlant[(m < first ? first : m) + '|' + p] || '';
+}
 function buildLookups(raw) {
   const L = emptyL(); raw = raw || {};
   for (const d of raw.dd || []) {
     L.dd.list.push(d);
     if (d.d) L.dd.byDesc.set(norm(d.d), d);
+    if (d.i && d.p && !L.byItem.has(norm(d.i))) L.byItem.set(norm(d.i), d);
     if (d.p && !L.dd.byPlant.has(norm(d.p))) L.dd.byPlant.set(norm(d.p), d);
     if (d.d && d.k != null && d.k !== '' && !L.price.has(norm(d.d))) { const pr = parseFloat(String(d.k).replace(/[^0-9.\-]/g, '')); if (!isNaN(pr)) L.price.set(norm(d.d), pr); }
     if (d.p && d.u && !L.prio.has(norm(d.p))) L.prio.set(norm(d.p), d.u); // AppSheet: ANY non-blank URC Priority of the plant (not just the first row)
@@ -71,7 +82,7 @@ function buildLookups(raw) {
   for (const g of raw.growFin || []) L.growFin.set(norm(g.p), { winter: Number(g.w) || 0, summer: Number(g.s) || 0 });
   L.ddSize = raw.ddSize || {}; L.ddPlant = raw.ddPlant || {}; L.stock = raw.stock || {};
   for (const i of raw.inv || []) L.inv.set(norm(i.code), Number(i.qty) || 0);
-  L.urc = raw.urcWarn || {};
+  L.urc = raw.urcWarn || {}; L.urcPlant = raw.urcPlant || {}; L.urcFirst = Object.keys(L.urcPlant).sort()[0] || '';
   L.lists = raw.lists || {}; L.weeks = raw.weeks || {};
   return L;
 }
