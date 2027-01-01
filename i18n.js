@@ -41,7 +41,7 @@ const ES = {
   'Please fill: ': 'Por favor completa: ',
   'Last week': 'Semana pasada',
   'Expensive': 'Caro',
-  'URC are coming': 'Vienen URC', 'Do you still want to flag our own cuttings?': '¿Aún quieres poner bandera a nuestros propios cortes?', 'No, wait for the URC': 'No, esperar los URC', 'Yes, flag anyway': 'Sí, poner bandera de todos modos', 'Do you still want to plant our own cuttings?': '¿Aún quieres plantar nuestros propios cortes?', 'Yes, plant anyway': 'Sí, plantar de todos modos',
+  'URC are coming': 'Vienen URC', 'Do you still want to flag our own cuttings?': '¿Aún quieres poner bandera a nuestros propios cortes?', 'No, wait for the URC': 'No, esperar los URC', 'Yes, flag anyway': 'Sí, poner bandera de todos modos', 'Do you still want to plant our own cuttings?': '¿Aún quieres plantar nuestros propios cortes?', 'URC are here': 'Ya hay URC', 'Already planted from URC': 'Ya se plantó con URC', 'No, use the URC': 'No, usar los URC', 'No, go back': 'No, volver', 'Yes, plant anyway': 'Sí, plantar de todos modos',
   'About this list': 'Sobre esta lista',
   // packing slip
   'Packing slip photo': 'Foto de la hoja de empaque', 'since': 'desde', 'Choose vendor…': 'Elegir proveedor…', 'Save packing slip': 'Guardar hoja de empaque', 'Take photo': 'Tomar foto', 'Add another page': 'Agregar otra página', 'Page': 'Página',
@@ -102,8 +102,13 @@ export const tSignedIn = n => (lang === 'es' ? 'Sesión de ' : 'Signed in as ') 
 // '3,000 URC arriving week 1 Peperomia prostrata (100 not confirmed)' (sheet text, English) -> Spanish
 export const tUrc = s => {
   const m = lang === 'es' && /^([\d,]+) URC arriving week (\d+(?:(?: \+ |, )\d+)*) (.*?)(?: \(([\d,]+) not confirmed\))?$/.exec(s || '');
+  // '3,000 URC arrived week 53 + 9,000 arriving week 1, 5 Peperomia prostrata'
+  const W = '(\\d+(?:, \\d+)*)', a = lang === 'es' && new RegExp('^([\\d,]+) URC arrived week ' + W + '(?: \\+ ([\\d,]+) arriving week ' + W + ')? (.*?)(?: \\(([\\d,]+) not confirmed\\))?$').exec(s || '');
+  const wk = x => (/,/.test(x) ? 'semanas ' : 'semana ') + x;
+  if (a) return 'Ya llegaron ' + a[1] + ' URC (' + wk(a[2]) + ')' + (a[3] ? ' y llegan ' + a[3] + ' más (' + wk(a[4]) + ')' : '') + ': ' + a[5] + (a[6] ? ' (' + a[6] + ' sin confirmar)' : '');
   return m ? 'Llegan ' + m[1] + ' URC en la' + (/\D/.test(m[2]) ? 's semanas ' : ' semana ') + m[2] + ': ' + m[3] + (m[4] ? ' (' + m[4] + ' sin confirmar)' : '') : (s || '');
 };
+export const tUrcDone = (n, goal) => lang === 'es' ? 'Ya se plantaron ' + n + ' de ' + goal + ' con URC' : n + ' of ' + goal + ' already planted from URC';
 export const tGoogle = e => (lang === 'es' ? 'Cuenta de Google: ' : 'Google account: ') + e;
 export const tTablet = e => (lang === 'es' ? 'Cuenta de la tableta: ' : 'Tablet account: ') + (e || t('not set'));
 export const tTitle = (kind, ago, at) => lang === 'es' ? 'Empieza ' + kind + ' – ¿enviar otra vez?' : 'Empieza ' + kind + ' – submit again?';

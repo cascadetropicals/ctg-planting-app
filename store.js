@@ -14,7 +14,14 @@ function emptyL() { return { urcPlant: {}, urcFirst: '', byItem: new Map(), dd: 
 
 const subs = new Set();
 export const subscribe = f => (subs.add(f), () => subs.delete(f));
-const emit = what => subs.forEach(f => { try { f(what); } catch (e) { console.error(e); } });
+const emit = what => { doneMap = null; subs.forEach(f => { try { f(what); } catch (e) { console.error(e); } }); };
+// pots or plugs already planted from URC for a line: the planted Incoming lines with the same Forecast #
+let doneMap = null;
+export function urcDone(r) {
+  if (r['From Contain'] !== 'Cutting') return 0;
+  if (!doneMap) { doneMap = new Map(); for (const x of S.tables.incoming || []) { const k = String(x['Forecast #'] || '').trim(), q = Number(x['Qty planted']) || 0; if (x['Planted on App'] && q > 0 && /^\d{6,}$/.test(k)) doneMap.set(k, (doneMap.get(k) || 0) + q); } }
+  return doneMap.get(String(r['Forecast #'] || '').trim()) || 0;
+}
 const setStatus = (s, err) => { if (S.status !== s || err) { S.status = s; S.lastErr = err || ''; emit('status'); } };
 const saveQ = () => LS.set('ctg_q', S.queue);
 

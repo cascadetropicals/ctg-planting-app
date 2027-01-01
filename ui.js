@@ -1,12 +1,12 @@
 // Rendering: tabs, list (windowed), detail pane, form sheet, menu.
 import * as api from './api.js';
-import { S, subscribe, context, setFields, flagRow, addRecord, ident, chipOn, toggleChip, setPref, plantOptions, logout, refreshNow, setTablet, presence, myDup, urcFor } from './store.js';
+import { S, subscribe, context, setFields, flagRow, addRecord, ident, chipOn, toggleChip, setPref, plantOptions, logout, refreshNow, setTablet, presence, myDup, urcFor, urcDone } from './store.js';
 import { VIEWS, BAR, MORE, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentTs, labelsOver } from './views.js';
 import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
 import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays, ptDay, ptHM } from './format.js';
 import { CONFIG } from './config.js';
 import { initFeedback, startPick, isPicking } from './feedback.js';
-import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tTablet, tUrc, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
+import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tTablet, tUrc, tUrcDone, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 export function h(tag, attrs, ...kids) {
@@ -153,13 +153,13 @@ function rowEl(v, r) {
   const sz = v.kind === 'urc' ? (r['URC Priority'] || '–') : (r.Size || '');
   const pn = v.kind === 'urc' ? Number(r['URC Priority']) : 0; // URC Priority tab: whole row coloured by priority like AppSheet (1 red, 2 blue, 3 amber)
   if (v.kind === 'urc' && r._exp) tags.push(h('span', { class: 'tag pink', text: t('Expensive') }));
-  const urc = urcText(r);
-  return h('div', { class: 'row' + (urc ? ' urc' : '') + (pn >= 1 && pn <= 3 ? ' pr' + pn : '') + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'])) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
+  const urc = urcLines(r);
+  return h('div', { class: 'row' + (urc.length ? ' urc' : '') + (pn >= 1 && pn <= 3 ? ' pr' + pn : '') + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'])) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
     sz !== '' ? h('div', { class: 'sz', text: String(sz) }) : null,
     h('div', { class: 'tx' }, h('div', { class: 't1' + (r._exp ? ' exp' : ''), text: ((r.Genus || '') + ' ' + (r.Variety || '')).trim() || r['Vendor Name'] || '' }),
       h('div', { class: 't2' }, h('span', { class: 'subs', text: subs.join(' · ') }), tags)),
     quickBtn(v, r),
-    urc ? h('div', { class: 'urcbar', text: '⚠ ' + tUrc(urc) }) : null);
+    urc.length ? h('div', { class: 'urcbar' }, urc.map(x => h('div', { text: '⚠ ' + x }))) : null);
 }
 // One-tap action on the row itself (Planting / Label printing / Flag): opens the form without opening the detail view
 function quickBtn(v, r) {
@@ -286,7 +286,7 @@ function renderDetail() {
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back', onclick: () => { U.sel = null; $('#app').classList.remove('phone-detail'); renderList(); renderDetail(); } }, '←'),
     h('div', { class: 'ttl' + (r._exp ? ' exp' : '') }, ((r.Genus || '') + ' ' + (r.Variety || '')).trim(), h('small', { text: [r.Size, r.Vendor || r.Location].filter(Boolean).join(' · ') }))));
   const body = h('div', { class: 'dbody' });
-  if (urcText(r)) body.append(h('div', { class: 'urcbar big', role: 'alert', text: '⚠ ' + tUrc(urcText(r)) }));
+  if (urcLines(r).length) body.append(h('div', { class: 'urcbar big', role: 'alert' }, urcLines(r).map(x => h('div', { text: '⚠ ' + x }))));
   const det = detailParts(r, v);
   if (det.tiles.length) body.append(h('div', { class: 'tiles' }, det.tiles.map(([k, val]) => h('div', { class: 'tile' }, h('b', { text: /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val) ? val.replace(/\/\d{4}$/, '') : val }), h('small', { text: t(DLABEL[k] || k) })))));
     const MAIN = MAIN_ACTIONS;
@@ -520,19 +520,23 @@ const ACTIONS = {
 };
 // Own cuttings while URCs are coming: ask first, URCs have priority
 function flagAsk(r, v) {
-  if (!r._urc) return flagRow(v.table, r);
-  urcAsk(r._urc, 'Do you still want to flag our own cuttings?', 'Yes, flag anyway', () => flagRow(v.table, r));
+  if (!urcLines(r).length) return flagRow(v.table, r);
+  urcAsk(r, 'Do you still want to flag our own cuttings?', 'Yes, flag anyway', () => flagRow(v.table, r));
 }
 // shown on a planting line only until it is planted
 const urcText = r => r['Planted on App'] ? '' : (r._urc || '');
-function urcAsk(text, question, yes, go, no) {
-  choose('URC are coming', '⚠ ' + tUrc(text) + '. ' + t(question), [{ label: 'No, wait for the URC', run: no || (() => {}) }, { label: yes, cls: 'danger', run: go }], no);
+const doneText = r => { const n = r['Planted on App'] ? 0 : urcDone(r); return n ? tUrcDone(fmtQ(n), fmtQ(r.Goal)) : ''; };
+const fmtQ = n => Math.round(Number(n) || 0).toLocaleString('en-US');
+const urcLines = r => [urcText(r) && tUrc(urcText(r)), doneText(r)].filter(Boolean);
+function urcAsk(r, question, yes, go, no) { // r: a list line, or { _urc } for a line added by hand
+  const here = / arrived week /.test(urcText(r)), coming = / arriving week /.test(urcText(r));
+  choose(here ? 'URC are here' : coming ? 'URC are coming' : 'Already planted from URC', urcLines(r).map(x => '⚠ ' + x + '.').concat(t(question)).join('\n'), [{ label: here ? 'No, use the URC' : coming ? 'No, wait for the URC' : 'No, go back', run: no || (() => {}) }, { label: yes, cls: 'danger', run: go }], no);
 }
 function plantRun(r, v) {
   const plug = plugForm(r, v);
   const pre = v.table === 'incoming' ? (plug ? PREFILL.incPlug(r, S.L) : PREFILL.incFin(r, S.L)) : v.table === 'plugPlant' ? PREFILL.plugPlug(r, S.L) : PREFILL.finFin(r, S.L);
   const go = () => openForm(plug ? 'plugPlanting' : 'finPlanting', pre, { sentKey: sentKey(v.table, r, 'p'), after: () => setFields(v.table, r, { 'Planted on App': true }) });
-  if (urcText(r)) urcAsk(urcText(r), 'Do you still want to plant our own cuttings?', 'Yes, plant anyway', go); else go();
+  if (urcLines(r).length) urcAsk(r, 'Do you still want to plant our own cuttings?', 'Yes, plant anyway', go); else go();
 }
 // Label printing record already sent from this device? (so the same item is not sent 10 times)
 function labelSent(v, r) { const x = S.sent[sentKey(v.table, r, 'l')]; return !x ? null : (typeof x === 'number' ? { t: x, by: '' } : x); }
@@ -686,7 +690,7 @@ function openForm(id, prefill, opts = {}) {
   openSheet({ title: def.title, fields: def.fields, values: base, form, onSave: vals => {
     // + Addition on the flagging tabs: own cuttings while URCs are coming, same question as when flagging. "No" goes back to the filled-in form.
     const d = /FlagAdd$/.test(def.target) && vals['From Contain'] === 'Cutting' && S.L.dd.byDesc.get(norm(vals['Choose Plant'])), w = d ? urcFor(S.L, d.p, vals['Plant Date']) : '';
-    if (w) urcAsk(w, 'Do you still want to flag our own cuttings?', 'Yes, flag anyway', () => save(vals), () => openForm(id, vals, opts)); else save(vals);
+    if (w) urcAsk({ _urc: w }, 'Do you still want to flag our own cuttings?', 'Yes, flag anyway', () => save(vals), () => openForm(id, vals, opts)); else save(vals);
   } });
   if (def.target === 'gfPlugLabels' && base['Forecast #'] && !base[def.fields[1].k]) { // pre-fill Quantity with the qty planted
     api.call('qty', { fc: base['Forecast #'] }, S.user && S.user.token).then(r => {
