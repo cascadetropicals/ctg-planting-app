@@ -37,7 +37,7 @@ const ES = {
   'Plant Date': 'Fecha de plantado', 'Ready Date': 'Fecha lista', 'Qty Projected': 'Cantidad proyectada', 'Plug Type': 'Tipo de plug',
   'Plugs used': 'Plugs usados', 'Choose plant': 'Elegir planta', 'Plug Location': 'Ubicación del plug', 'Item code': 'Código de artículo',
   'From': 'Origen', 'Finished size': 'Finished', 'Less': 'Menos', 'More': 'Más', 'Asst': 'Surtido', 'Vendor': 'Proveedor',
-  'no Google account set': 'sin cuenta de Google',
+  'no Google account set': 'sin cuenta de Google', "What's new": 'Novedades', 'update': 'novedad', 'updates': 'novedades',
   'Please fill: ': 'Por favor completa: ',
   'Last week': 'Semana pasada',
   'Expensive': 'Caro',

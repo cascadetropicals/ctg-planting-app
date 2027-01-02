@@ -1,5 +1,6 @@
 // Rendering: tabs, list (windowed), detail pane, form sheet, menu.
 import * as api from './api.js';
+import { WHATS_NEW, newsSeen, newsCount, newsRead } from './whatsnew.js';
 import { S, subscribe, context, setFields, flagRow, addRecord, ident, chipOn, toggleChip, setPref, plantOptions, logout, refreshNow, setTablet, presence, myDup, urcFor, urcDone } from './store.js';
 import { VIEWS, BAR, MORE, VBAR, viewById, CHIPS, isPlugSize, reasonKey, recentTs, labelsOver } from './views.js';
 import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
@@ -781,10 +782,29 @@ function showViewInfo(v) {
     h('header', {}, h('h2', { text: viewTitle(v) }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')), body);
   ov.textContent = ''; ov.append(sheet); ov.hidden = false; document.body.style.overflow = 'hidden'; ov.onclick = e => { if (e.target === ov) close(); };
 }
+// account circle: green number = unread What's new lines, red dot = same account on more than one device (also read out in the label)
+function renderNews() {
+  const ub = $('#userBtn'); if (!ub) return; const n = newsCount(), dup = !!myDup(); let b = ub.querySelector('.newsn');
+  if (n && !b) ub.append(b = h('span', { class: 'newsn', 'aria-hidden': 'true' }));
+  if (b) { if (n) b.textContent = n; else b.remove(); }
+  ub.classList.toggle('alert', dup); ub.classList.toggle('news', !!n);
+  ub.setAttribute('aria-label', t('User menu') + (n ? ' – ' + n + ' ' + t(n === 1 ? 'update' : 'updates') : '') + (dup ? ' – ' + t('Same account logged in on more than one device') : ''));
+}
+function showNews() {
+  const ov = $('#overlay'), seen = newsSeen(), es = getLang() === 'es';
+  const esc = e => { if (e.key === 'Escape') close(); };
+  const close = () => { ov.hidden = true; ov.textContent = ''; ov.onclick = null; document.body.style.overflow = ''; document.removeEventListener('keydown', esc); $('#userBtn').focus(); };
+  const x = h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Close'), onclick: close }, '✕');
+  const list = h('ul', { class: 'grp news' }, WHATS_NEW.map(u => h('li', { class: u.n > seen ? 'new' : '' }, h('span', { text: es ? u.es : u.en }),
+    h('time', { text: new Date(u.d + 'T12:00:00').toLocaleDateString(es ? 'es-US' : 'en-US', { month: 'short', day: 'numeric' }) }))));
+  newsRead(); renderNews();
+  ov.textContent = ''; ov.append(h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': t("What's new") }, h('header', {}, h('h2', { text: t("What's new") }), x), h('div', { class: 'body' }, list)));
+  ov.hidden = false; document.body.style.overflow = 'hidden'; ov.onclick = e => { if (e.target === ov) close(); }; document.addEventListener('keydown', esc); x.focus();
+}
 function renderDup() {
   const b = $('#dupbar'); if (!b) return; const d = myDup();
   b.hidden = !d; b.textContent = ''; const ap = $('#app'); if (ap) ap.classList.toggle('hasdup', !!d);
-  const ub = $('#userBtn'); if (ub) { ub.classList.toggle('alert', !!d); ub.setAttribute('aria-label', t('User menu') + (d ? ' – ' + t('Same account logged in on more than one device') : '')); } // red dot on the account circle
+  renderNews();
   if (d) { const o = (S.pres.users || []).filter(u => !u.me && (d.with || []).includes(u.dev)); b.append(t('⚠ This account is logged in on more than one device'), h('small', { text: o.map(u => u.name + ' · ' + hmPT(u.since)).join(', ') + ' – ' + t('tap to see') })); b.onclick = showUsers; }
 }
 
@@ -882,7 +902,9 @@ export function openMenu() {
   else if (((S.L.lists || {}).tabletEmail || []).length) m.append(h('button', { type: 'button', onclick: () => { m.hidden = true; askTablet(true); } }, tTablet(S.tablet)));
   if (S.loadedAt) m.append(h('div', { class: 'info', text: tLoaded(new Date(S.loadedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) }));
   if (S.lastErr) m.append(h('div', { class: 'errl', text: S.lastErr }));
-  m.append(h('button', { type: 'button', onclick: () => { m.hidden = true; applyLang(getLang() === 'es' ? 'en' : 'es'); } }, t('Language') + ': ' + (getLang() === 'es' ? 'Español → English' : 'English → Español')),
+  const nn = newsCount();
+  m.append(h('button', { type: 'button', onclick: () => { m.hidden = true; showNews(); } }, t("What's new"), nn ? h('span', { class: 'newsn' }, String(nn)) : null),
+    h('button', { type: 'button', onclick: () => { m.hidden = true; applyLang(getLang() === 'es' ? 'en' : 'es'); } }, t('Language') + ': ' + (getLang() === 'es' ? 'Español → English' : 'English → Español')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showUsers(); } }, t('Current users'), myDup() ? h('span', { class: 'mdot', 'aria-hidden': 'true' }) : null), // same red dot as on the account circle
     h('button', { type: 'button', onclick: () => startPick() }, t('Give feedback')),
     h('button', { type: 'button', onclick: () => { m.hidden = true; showDevices(); } }, t('Devices and names')),

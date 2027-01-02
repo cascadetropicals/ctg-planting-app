@@ -338,3 +338,12 @@ a.logo{display:block;flex:0 0 auto}
 .fbnote{margin:8px 16px 0;text-align:left}
 .fbnote+.fbpics .fbth{margin-bottom:12px}
 @media (max-width:420px){.pickbar{gap:6px;padding-left:10px;padding-right:10px}.pickbar b,.pickbar button{font-size:14px}}
+
+/* What's new: green number on the account circle and in the menu, list in a sheet */
+.newsn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-left:10px;border-radius:11px;background:var(--green);color:#fff;font:700 12px/1 var(--font);vertical-align:middle}
+.icon-btn.user .newsn{position:absolute;top:-6px;right:-6px;margin:0;border:2px solid #fff;pointer-events:none}
+.icon-btn.user.news.alert::after{top:auto;bottom:-2px}
+.sheet .news{list-style:none;padding:0 14px;text-transform:none;letter-spacing:0;color:var(--ink);font-size:16px;font-weight:500}
+.news li{display:flex;gap:12px;align-items:baseline;padding:14px 0;line-height:1.35}.news li+li{border-top:1px solid var(--line-2)}
+.news li::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;align-self:center}.news li.new::before{background:var(--green)}
+.news li.new span{font-weight:700}.news li span{flex:1;min-width:0}.news time{flex:none;color:var(--ink-2);font-size:14px}
