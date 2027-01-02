@@ -1,6 +1,8 @@
 // WHAT'S NEW: at EVERY deploy add one line on top per change people notice. Say WHAT changed and WHERE, in one short everyday sentence (Mika, 2027-01-02).
 // n = highest n + 1 (never reuse or change an n), d = deploy date in Pacific time, keep at most 12 lines. This repo is public: no names, no amounts.
 export const WHATS_NEW = [
+  { n: 8, d: '2027-01-02', en: 'Open a plant: you now see the same labels as in the list, like "Flagged" or "Planted".',
+    es: 'Abre una planta: ahora ves las mismas etiquetas que en la lista, como "Bandera puesta" o "Plantado".' },
   { n: 7, d: '2027-01-02', en: 'Flagging lists: new label "On planting tab". If a plant will not be planted, you now see the reason.',
     es: 'Listas de poner bandera: nueva etiqueta "En la pestaña de plantar". Si una planta no se va a plantar, ahora ves el motivo.' },
   { n: 6, d: '2027-01-01', en: 'A red line warns you when URC of the same plant are here or coming. Plant those before our own cuttings.',

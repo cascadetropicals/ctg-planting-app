@@ -110,7 +110,8 @@ export const tUrc = s => {
 };
 export const tUrcDone = (n, goal) => lang === 'es' ? 'Ya se plantaron ' + n + ' de ' + goal + ' con URC' : n + ' of ' + goal + ' already planted from URC';
 // reasons are written 'Spanish/English' in the sheet: show the half in the app's language (the whole text when there is only one)
-export const tNotPlanting = why => { const i = why.indexOf('/'), es = lang === 'es'; return (es ? 'No se planta: ' : 'Not planting: ') + (i < 0 ? why : (es ? why.slice(0, i) : why.slice(i + 1)).trim()); };
+export const isDelay = why => /delay|atrasad/i.test(why); // delayed plants can still be planted later: own label, not grey
+export const tNotPlanting = why => { const i = why.indexOf('/'), es = lang === 'es'; if (isDelay(why)) return es ? 'Atrasada: la planta no está lista' : 'Delayed: plant not ready'; return (es ? 'No se planta: ' : 'Not planting: ') + (i < 0 ? why : (es ? why.slice(0, i) : why.slice(i + 1)).trim()); };
 export const tGoogle = e => (lang === 'es' ? 'Cuenta de Google: ' : 'Google account: ') + e;
 export const tTablet = e => (lang === 'es' ? 'Cuenta de la tableta: ' : 'Tablet account: ') + (e || t('not set'));
 export const tTitle = (kind, ago, at) => lang === 'es' ? 'Empieza ' + kind + ' – ¿enviar otra vez?' : 'Empieza ' + kind + ' – submit again?';

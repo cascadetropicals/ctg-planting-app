@@ -7,7 +7,7 @@ import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
 import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays, ptDay, ptHM } from './format.js';
 import { CONFIG } from './config.js';
 import { initFeedback, startPick, isPicking } from './feedback.js';
-import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tNotPlanting, tTablet, tUrc, tUrcDone, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
+import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tNotPlanting, isDelay, tTablet, tUrc, tUrcDone, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 export function h(tag, attrs, ...kids) {
@@ -140,25 +140,32 @@ function renderChips() {
   el.hidden = !el.childElementCount;
 }
 const lastWeekISO = () => addDays(todayISO(), -7);
-function rowEl(v, r) {
-  // Goal is empty for HB lines in the plan: show the flats instead (labelled), so the line never shows nothing
-  const flatsOnly = c => c === 'Goal' && String(r.Goal == null ? '' : r.Goal).trim() === '' && String(r['Qty of flats'] == null ? '' : r['Qty of flats']).trim() !== '' && Number(r['Qty of flats']) > 0 ? Number(r['Qty of flats']) + ' flats' : '';
-  const subs = (v.sub || []).map(c => flatsOnly(c) || show(c, r[c])).filter(Boolean);
+// the reason a flagging line is not planted ('' on all other lists)
+const notPlantedWhy = (v, r) => v.table === 'flagFin' || v.table === 'flagPlug' ? String(r['Reason why not checked'] || '').trim() : '';
+// labels of a line: the SAME ones in the list and in the detail view, so add new labels only here
+function rowTags(v, r) {
   const tags = [];
   if (v.id === 'planIncoming' && !r['Planted on App'] && r['Incoming Week'] === context().prevWeek) tags.push(h('span', { class: 'tag orange', text: t('Last week') + ' · wk ' + usWeek(lastWeekISO()) }));
   if (r['Planted on App'] && v.id !== 'addLabels') tags.push(h('span', { class: 'tag green', text: 'Planted' })); // every Add Labels row is planted: no tag, no fade (done = label added)
   if (r['Flagged on App'] || r.Flagged) tags.push(h('span', { class: 'tag green', text: 'Flagged' }));
   // flagging lists: a line with a reason was copied to the planting sheet too, but the planting tab hides it, so show the reason instead
-  const why = v.table === 'flagFin' || v.table === 'flagPlug' ? String(r['Reason why not checked'] || '').trim() : '';
+  const why = notPlantedWhy(v, r);
   if (why) tags.push(h('span', { class: 'tag orange' }, tNotPlanting(why)));
   else if (r.Transferred) tags.push(h('span', { class: 'tag blue', text: 'On planting tab' }));
   if (r['Label added']) tags.push(h('span', { class: 'tag green', text: 'Label added' }));
   const ls = labelSent(v, r); if (ls) tags.push(h('span', { class: 'tag blue', text: t('Labels sent') + ' ' + hhmm(ls.t) + (ls.by ? ' · ' + ls.by : '') }));
+  if (v.kind === 'urc' && r._exp) tags.push(h('span', { class: 'tag pink', text: t('Expensive') }));
+  return tags;
+}
+function rowEl(v, r) {
+  // Goal is empty for HB lines in the plan: show the flats instead (labelled), so the line never shows nothing
+  const flatsOnly = c => c === 'Goal' && String(r.Goal == null ? '' : r.Goal).trim() === '' && String(r['Qty of flats'] == null ? '' : r['Qty of flats']).trim() !== '' && Number(r['Qty of flats']) > 0 ? Number(r['Qty of flats']) + ' flats' : '';
+  const subs = (v.sub || []).map(c => flatsOnly(c) || show(c, r[c])).filter(Boolean);
+  const tags = rowTags(v, r), why = notPlantedWhy(v, r);
   const sz = v.kind === 'urc' ? (r['URC Priority'] || '–') : (r.Size || '');
   const pn = v.kind === 'urc' ? Number(r['URC Priority']) : 0; // URC Priority tab: whole row coloured by priority like AppSheet (1 red, 2 blue, 3 amber)
-  if (v.kind === 'urc' && r._exp) tags.push(h('span', { class: 'tag pink', text: t('Expensive') }));
   const urc = urcLines(r);
-  return h('div', { class: 'row' + (v.table === 'flagFin' || v.table === 'flagPlug' ? ' flagrow' : '') + (urc.length ? ' urc' : '') + (pn >= 1 && pn <= 3 ? ' pr' + pn : '') + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'] || r.Transferred)) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
+  return h('div', { class: 'row' + (v.table === 'flagFin' || v.table === 'flagPlug' ? ' flagrow' : '') + (urc.length ? ' urc' : '') + (pn >= 1 && pn <= 3 ? ' pr' + pn : '') + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'] || (r.Transferred && !isDelay(why)))) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
     sz !== '' ? h('div', { class: 'sz', text: String(sz) }) : null,
     h('div', { class: 'tx' }, h('div', { class: 't1' + (r._exp ? ' exp' : ''), text: ((r.Genus || '') + ' ' + (r.Variety || '')).trim() || r['Vendor Name'] || '' }),
       h('div', { class: 't2' }, h('span', { class: 'subs', text: subs.join(' · ') }), tags)),
@@ -290,6 +297,7 @@ function renderDetail() {
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back', onclick: () => { U.sel = null; $('#app').classList.remove('phone-detail'); renderList(); renderDetail(); } }, '←'),
     h('div', { class: 'ttl' + (r._exp ? ' exp' : '') }, ((r.Genus || '') + ' ' + (r.Variety || '')).trim(), h('small', { text: [r.Size, r.Vendor || r.Location].filter(Boolean).join(' · ') }))));
   const body = h('div', { class: 'dbody' });
+  const tags = rowTags(v, r); if (tags.length) body.append(h('div', { class: 'dtags' }, tags));
   if (urcLines(r).length) body.append(h('div', { class: 'urcbar big', role: 'alert' }, urcLines(r).map(x => h('div', { text: '⚠ ' + x }))));
   const det = detailParts(r, v);
   if (det.tiles.length) body.append(h('div', { class: 'tiles' }, det.tiles.map(([k, val]) => h('div', { class: 'tile' }, h('b', { text: /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val) ? val.replace(/\/\d{4}$/, '') : val }), h('small', { text: t(DLABEL[k] || k) })))));
@@ -743,7 +751,7 @@ function viewInfo(v) {
   const wk = C.week, pw = C.prevWeek;
   const R = [], S1 = [];
   const notPl = T('Not planted yet first, then by Genus (A-Z).', 'Primero lo no plantado, luego por Genus (A-Z).');
-  const notTr = T('By Genus (A-Z). Lines marked "On planting tab" or "Not planting" come last.', 'Por Genus (A-Z). Las líneas con "En la pestaña de plantar" o "No se planta" van al final.');
+  const notTr = T('By Genus (A-Z). Lines marked "On planting tab", "Not planting" or "Delayed" come last.', 'Por Genus (A-Z). Las líneas con "En la pestaña de plantar", "No se planta" o "Atrasada" van al final.');
   let sort = notPl;
   const noReasonP = T('"Reason why not planted" is empty.', '"Reason why not planted" está vacío.');
   const noReasonF = T('"Reason why not flagged" is empty.', '"Reason why not flagged" está vacío.');
