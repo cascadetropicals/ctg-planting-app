@@ -7,7 +7,7 @@ import { FORMS, PREFILL, FORM_DEFAULTS, readyDate } from './forms.js';
 import { fmtDate, fmtDateTime, fmtNum, norm, esc, nowStamp, usWeek, todayISO, addDays, ptDay, ptHM } from './format.js';
 import { CONFIG } from './config.js';
 import { initFeedback, startPick, isPicking } from './feedback.js';
-import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tTablet, tUrc, tUrcDone, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
+import { t, getLang, setLang, tItems, tSignedIn, tLoaded, tGoogle, tNotPlanting, tTablet, tUrc, tUrcDone, tTitle, tAgain, tSaved, tLabelAgain } from './i18n.js';
 
 const $ = s => document.querySelector(s);
 export function h(tag, attrs, ...kids) {
@@ -148,14 +148,17 @@ function rowEl(v, r) {
   if (v.id === 'planIncoming' && !r['Planted on App'] && r['Incoming Week'] === context().prevWeek) tags.push(h('span', { class: 'tag orange', text: t('Last week') + ' · wk ' + usWeek(lastWeekISO()) }));
   if (r['Planted on App'] && v.id !== 'addLabels') tags.push(h('span', { class: 'tag green', text: 'Planted' })); // every Add Labels row is planted: no tag, no fade (done = label added)
   if (r['Flagged on App'] || r.Flagged) tags.push(h('span', { class: 'tag green', text: 'Flagged' }));
-  if (r.Transferred) tags.push(h('span', { class: 'tag blue', text: 'Transferred' }));
+  // flagging lists: a line with a reason was copied to the planting sheet too, but the planting tab hides it, so show the reason instead
+  const why = v.table === 'flagFin' || v.table === 'flagPlug' ? String(r['Reason why not checked'] || '').trim() : '';
+  if (why) tags.push(h('span', { class: 'tag orange' }, tNotPlanting(why)));
+  else if (r.Transferred) tags.push(h('span', { class: 'tag blue', text: 'On planting tab' }));
   if (r['Label added']) tags.push(h('span', { class: 'tag green', text: 'Label added' }));
   const ls = labelSent(v, r); if (ls) tags.push(h('span', { class: 'tag blue', text: t('Labels sent') + ' ' + hhmm(ls.t) + (ls.by ? ' · ' + ls.by : '') }));
   const sz = v.kind === 'urc' ? (r['URC Priority'] || '–') : (r.Size || '');
   const pn = v.kind === 'urc' ? Number(r['URC Priority']) : 0; // URC Priority tab: whole row coloured by priority like AppSheet (1 red, 2 blue, 3 amber)
   if (v.kind === 'urc' && r._exp) tags.push(h('span', { class: 'tag pink', text: t('Expensive') }));
   const urc = urcLines(r);
-  return h('div', { class: 'row' + (urc.length ? ' urc' : '') + (pn >= 1 && pn <= 3 ? ' pr' + pn : '') + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'])) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
+  return h('div', { class: 'row' + (v.table === 'flagFin' || v.table === 'flagPlug' ? ' flagrow' : '') + (urc.length ? ' urc' : '') + (pn >= 1 && pn <= 3 ? ' pr' + pn : '') + ((v.id === 'addLabels' ? r['Label added'] : (r['Planted on App'] || r['Flagged on App'] || r.Transferred)) ? ' done' : ''), role: 'listitem', 'data-k': r._k, 'aria-selected': U.sel === r._k, onclick: () => select(r._k) },
     sz !== '' ? h('div', { class: 'sz', text: String(sz) }) : null,
     h('div', { class: 'tx' }, h('div', { class: 't1' + (r._exp ? ' exp' : ''), text: ((r.Genus || '') + ' ' + (r.Variety || '')).trim() || r['Vendor Name'] || '' }),
       h('div', { class: 't2' }, h('span', { class: 'subs', text: subs.join(' · ') }), tags)),
@@ -740,7 +743,7 @@ function viewInfo(v) {
   const wk = C.week, pw = C.prevWeek;
   const R = [], S1 = [];
   const notPl = T('Not planted yet first, then by Genus (A-Z).', 'Primero lo no plantado, luego por Genus (A-Z).');
-  const notTr = T('Not transferred yet first, then by Genus (A-Z).', 'Primero lo no transferido, luego por Genus (A-Z).');
+  const notTr = T('By Genus (A-Z). Lines marked "On planting tab" or "Not planting" come last.', 'Por Genus (A-Z). Las líneas con "En la pestaña de plantar" o "No se planta" van al final.');
   let sort = notPl;
   const noReasonP = T('"Reason why not planted" is empty.', '"Reason why not planted" está vacío.');
   const noReasonF = T('"Reason why not flagged" is empty.', '"Reason why not flagged" está vacío.');

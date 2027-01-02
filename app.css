@@ -347,3 +347,5 @@ a.logo{display:block;flex:0 0 auto}
 .news li{display:flex;gap:12px;align-items:baseline;padding:14px 0;line-height:1.35}.news li+li{border-top:1px solid var(--line-2)}
 .news li::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;align-self:center}.news li.new::before{background:var(--green)}
 .news li.new span{font-weight:700}.news li span{flex:1;min-width:0}.news time{flex:none;color:var(--ink-2);font-size:14px}
+/* flagging lists: labels go to a second line instead of hiding the goal and date */
+.row.flagrow .t2{flex-wrap:wrap}

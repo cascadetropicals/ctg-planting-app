@@ -17,7 +17,7 @@ const ES = {
   'Record plants you planted that are not on the list.': 'Registra plantas que plantaste y que no están en la lista.', 'Add record': 'Agregar registro',
   'Yes': 'Sí', 'No': 'No', 'Save': 'Guardar', 'Cancel': 'Cancelar',
   // row tags / actions
-  'Planted': 'Plantado', 'Flagged': 'Bandera puesta', 'Transferred': 'Transferido', 'Label added': 'Etiqueta agregada',
+  'Planted': 'Plantado', 'Flagged': 'Bandera puesta', 'On planting tab': 'En la pestaña de plantar', 'Label added': 'Etiqueta agregada',
   'Planting': 'Plantar', 'Label printing': 'Imprimir etiqueta', 'Flag': 'Poner bandera', 'Add reason why not planted': 'Agregar motivo: no se plantó',
   'Add photo or screenshot': 'Añadir foto o captura de pantalla', 'Photos': 'Fotos', 'Photo': 'Foto', 'Remove photo': 'Quitar foto', 'You can also paste or drop a screenshot here.': 'También puedes pegar o soltar aquí una captura de pantalla.', 'Could not read this image.': 'No se pudo leer esta imagen.', 'Up to 3 photos.': 'Máximo 3 fotos.',
   'Labels': 'Etiquetas', 'More': 'Más', 'Flagging': 'Banderas', 'Flagging Plugs': 'Poner bandera: plugs', 'Flagging Finished': 'Poner bandera: Finished', 'All': 'Todas', 'Add Labels': 'Agregar etiquetas', 'Add labels': 'Agregar etiquetas', 'Labels added by': 'Etiquetas agregadas por',
@@ -109,6 +109,8 @@ export const tUrc = s => {
   return m ? 'Llegan ' + m[1] + ' URC en la' + (/\D/.test(m[2]) ? 's semanas ' : ' semana ') + m[2] + ': ' + m[3] + (m[4] ? ' (' + m[4] + ' sin confirmar)' : '') : (s || '');
 };
 export const tUrcDone = (n, goal) => lang === 'es' ? 'Ya se plantaron ' + n + ' de ' + goal + ' con URC' : n + ' of ' + goal + ' already planted from URC';
+// reasons are written 'Spanish/English' in the sheet: show the half in the app's language (the whole text when there is only one)
+export const tNotPlanting = why => { const i = why.indexOf('/'), es = lang === 'es'; return (es ? 'No se planta: ' : 'Not planting: ') + (i < 0 ? why : (es ? why.slice(0, i) : why.slice(i + 1)).trim()); };
 export const tGoogle = e => (lang === 'es' ? 'Cuenta de Google: ' : 'Google account: ') + e;
 export const tTablet = e => (lang === 'es' ? 'Cuenta de la tableta: ' : 'Tablet account: ') + (e || t('not set'));
 export const tTitle = (kind, ago, at) => lang === 'es' ? 'Empieza ' + kind + ' – ¿enviar otra vez?' : 'Empieza ' + kind + ' – submit again?';
